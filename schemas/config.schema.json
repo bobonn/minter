@@ -1,0 +1,101 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "mint/config.schema.json",
+  "title": "mint config",
+  "description": "Storage format and one JSON Schema per entity the CLI can create and validate.",
+  "type": "object",
+  "required": [
+    "format",
+    "schema"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "type": "string",
+      "description": "Storage that writes entries; must be one the CLI registers.",
+      "minLength": 1
+    },
+    "schema": {
+      "type": "object",
+      "description": "Entities by name. Each value is a JSON Schema of one entry, plus x- annotations.",
+      "minProperties": 1,
+      "additionalProperties": {
+        "$ref": "#/definitions/entity"
+      }
+    }
+  },
+  "definitions": {
+    "entity": {
+      "type": "object",
+      "description": "A JSON Schema describing one entry, annotated for the CLI.",
+      "required": [
+        "x-location",
+        "description",
+        "type",
+        "properties"
+      ],
+      "properties": {
+        "x-location": {
+          "type": "string",
+          "description": "Path of an entry, relative to the project root, and the only thing that names it. ${now:<format>} and ${uuid} fill themselves; any other ${name} stands for one path segment and becomes a required option of `mint new`.",
+          "minLength": 1
+        },
+        "type": {
+          "const": "object"
+        },
+        "properties": {
+          "type": "object",
+          "description": "Fields of an entry; each becomes a CLI option.",
+          "minProperties": 1,
+          "additionalProperties": {
+            "$ref": "#/definitions/field"
+          }
+        },
+        "required": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "description": {
+          "type": "string",
+          "description": "What this entity is and what belongs in it, printed by `mint help <entity>`. This is where an entity explains itself, in place of a README beside it.",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "description": "Short name of the entry kind, as JSON Schema means it: \"log entry\", \"person card\"."
+        },
+        "allOf": {
+          "type": "array",
+          "description": "Conditions as plain JSON Schema if/then, e.g. url must be filled in when kind is draft.",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "field": {
+      "type": "object",
+      "description": "One field: a JSON Schema, annotated for the CLI.",
+      "required": [
+        "description"
+      ],
+      "properties": {
+        "description": {
+          "type": "string",
+          "description": "What the option means; printed in help.",
+          "minLength": 1
+        },
+        "x-content": {
+          "type": "boolean",
+          "description": "This field is the body of the document rather than frontmatter; at most one per entity."
+        },
+        "default": {
+          "type": "string",
+          "description": "Filled in when the caller leaves the field empty. May hold a ${now} template, or several lines as a YAML block."
+        }
+      }
+    }
+  }
+}
