@@ -21,4 +21,8 @@ Versions follow [semver](https://semver.org): `MAJOR.MINOR.PATCH`.
 3. Approve the publish: on the run's page, **Review deployments** → `npm` → **Approve and deploy**.
 4. Wait for the run to finish green: the **Actions** tab, `gh run list --workflow release.yml`, or
    `gh api 'repos/bobonn/minter/actions/workflows/release.yml/runs?per_page=1'`.
+   If a job after `version` fails or is rejected, re-run the failed jobs of that run:
+   - GitHub: on the run's page, **Re-run jobs** → **Re-run failed jobs**;
+   - `gh run rerun <run-id> --failed`;
+   - `gh api -X POST repos/bobonn/minter/actions/runs/<run-id>/rerun-failed-jobs`.
 5. Pull `master`: the run adds a `Release x.y.z` commit to it.
