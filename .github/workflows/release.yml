@@ -50,11 +50,11 @@ jobs:
           echo "::error::releases are cut from master, not $GITHUB_REF_NAME — run the workflow on master"
           exit 1
       - if: inputs.version != ''
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
       - if: inputs.version != ''
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 24
       - if: inputs.version != ''
@@ -77,8 +77,8 @@ jobs:
       prerelease: ${{ steps.bump.outputs.prerelease }}
     steps:
       # The commit the tests ran on. If master has moved since, the push below is refused.
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 24
       - id: bump
@@ -113,11 +113,11 @@ jobs:
       id-token: write   # prove to npm that this is the workflow it trusts
     steps:
       # The exact commit just tagged, not whatever the tag name points to by now.
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           ref: ${{ needs.version.outputs.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
