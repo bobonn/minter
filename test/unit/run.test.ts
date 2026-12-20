@@ -94,7 +94,7 @@ describe('minter help config', () => {
     assert.equal(result.code, 0, result.err.join('\n'))
     const text = result.out.join('\n')
     for (const part of ['format: md', 'x-location', '${now:', '${uuid}', 'x-content', 'required:', 'default:', 'format: date', 'if:',
-      'minter schema validate', 'ending in .md']) {
+      'minter schema validate']) {
       assert.ok(text.includes(part), part)
     }
     assert.deepEqual(text.split('\n').filter((line) => line.length > 100), [])

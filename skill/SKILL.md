@@ -172,7 +172,7 @@ schema:
 | Key | Means |
 | --- | --- |
 | `description` | Required on the entity and on every field. |
-| `x-location` | The path of an entry, relative to `minter.yaml`, ending in `.md`. `${uuid}` and `${now:<format>}`, the time in UTC, fill themselves (tokens `YYYY MM DD HH mm ss SSS`, `[text]` kept as is). Every other `${name}` is a required option. |
+| `x-location` | The path of an entry, relative to `minter.yaml`. `${uuid}` and `${now:<format>}`, the time in UTC, fill themselves (tokens `YYYY MM DD HH mm ss SSS`, `[text]` kept as is). Every other `${name}` is a required option. |
 | `required` | The fields that must be filled in. Every other field may stay empty. |
 | `additionalProperties: false` | Refuses a field that `properties` does not list. |
 | `x-content: true` | The body field. Its `default` is the outline of a new entry. |
@@ -189,33 +189,34 @@ After every change run `minter schema validate --json`, and fix each problem at 
 
 ## Errors
 
-| Message                                   | What to do                                                  |
-| ----------------------------------------- | ----------------------------------------------------------- |
-| `no schema for "x" — have ...`            | Use one of the listed entities.                             |
-| `unknown option "--<name>" — have ...`    | Use one of the listed options.                              |
-| `--<name> needs a value`                  | Give a value after the option.                              |
-| `missing --<name>, the location needs it` | Pass that option.                                           |
-| `"<name>" is used in the file path ...`   | Pass one name: no `/` or `\`, not `.` or `..`.              |
-| `the body is given twice ...`             | Give the body as the argument or as its flag, not both.     |
-| `unexpected argument "..." — ...`         | The entity has no body: pass only `--<field> <value>`.      |
-| `... already exists`                      | Pick another name, or delete the file first.                |
-| `no key "<field>"`                        | Add the field to the file's front matter, and fill it.      |
-| `"<field>": must not be empty`            | Fill the field.                                             |
-| `"<field>": not one of ...`               | Use one of the listed values.                               |
-| `"<field>": must be an integer, not ...`  | Give a value of that type; in a file, write it unquoted.    |
-| `"<field>": read as the number ...`       | In the file, put the value in quotes.                       |
-| `"<field>": "x" is not a date — ...`      | Write the value as the message says.                        |
-| `unknown field "<name>"`                  | Remove the field, or declare it in `minter.yaml`.           |
-| `"<field>" is the body of the entry ...`  | Move that text below the closing `---`.                     |
-| `no front matter — ...`                   | Start the file with `---`, the fields, then `---`.          |
-| `front matter is not closed — ...`        | Add a line `---` after the last field.                      |
-| `front matter does not parse at line ...` | Fix the YAML at that line.                                  |
-| `front matter is a list, not keys ...`    | Write `key: value` lines between the two `---`.             |
-| `<path> is a link to <target> — ...`      | Remove the link.                                            |
-| `no config found. Looked in: ...`         | Run from the folder with `minter.yaml`, or pass `--config`. |
-| `no config found in $MINTER_DIR (...)`    | Put `minter.yaml` there, or unset `MINTER_DIR`.             |
-| `--config <path>: no such file (...)`     | Fix the path, relative to the working directory.            |
-| `<path> does not parse: ...`              | Fix the YAML of `minter.yaml` at that line.                 |
+| Message                                    | What to do                                                  |
+| ------------------------------------------ | ----------------------------------------------------------- |
+| `no schema for "x" — have ...`             | Use one of the listed entities.                             |
+| `unknown option "--<name>" — have ...`     | Use one of the listed options.                              |
+| `--<name> needs a value`                   | Give a value after the option.                              |
+| `missing --<name>, the location needs it`  | Pass that option.                                           |
+| `"<name>" is used in the file path ...`    | Pass one name: no `/` or `\`, not `.` or `..`.              |
+| `x-location "..." ... does not end in .md` | Make `x-location` end in `.md`.                             |
+| `the body is given twice ...`              | Give the body as the argument or as its flag, not both.     |
+| `unexpected argument "..." — ...`          | The entity has no body: pass only `--<field> <value>`.      |
+| `... already exists`                       | Pick another name, or delete the file first.                |
+| `no key "<field>"`                         | Add the field to the file's front matter, and fill it.      |
+| `"<field>": must not be empty`             | Fill the field.                                             |
+| `"<field>": not one of ...`                | Use one of the listed values.                               |
+| `"<field>": must be an integer, not ...`   | Give a value of that type; in a file, write it unquoted.    |
+| `"<field>": read as the number ...`        | In the file, put the value in quotes.                       |
+| `"<field>": "x" is not a date — ...`       | Write the value as the message says.                        |
+| `unknown field "<name>"`                   | Remove the field, or declare it in `minter.yaml`.           |
+| `"<field>" is the body of the entry ...`   | Move that text below the closing `---`.                     |
+| `no front matter — ...`                    | Start the file with `---`, the fields, then `---`.          |
+| `front matter is not closed — ...`         | Add a line `---` after the last field.                      |
+| `front matter does not parse at line ...`  | Fix the YAML at that line.                                  |
+| `front matter is a list, not keys ...`     | Write `key: value` lines between the two `---`.             |
+| `<path> is a link to <target> — ...`       | Remove the link.                                            |
+| `no config found. Looked in: ...`          | Run from the folder with `minter.yaml`, or pass `--config`. |
+| `no config found in $MINTER_DIR (...)`     | Put `minter.yaml` there, or unset `MINTER_DIR`.             |
+| `--config <path>: no such file (...)`      | Fix the path, relative to the working directory.            |
+| `<path> does not parse: ...`               | Fix the YAML of `minter.yaml` at that line.                 |
 
 ## Where minter finds minter.yaml
 
