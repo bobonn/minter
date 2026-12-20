@@ -172,7 +172,7 @@ schema:
 | Key | Means |
 | --- | --- |
 | `description` | Required on the entity and on every field. |
-| `x-location` | The path of an entry, relative to `minter.yaml`. `${uuid}` and `${now:<format>}`, the time in UTC, fill themselves (tokens `YYYY MM DD HH mm ss SSS`, `[text]` kept as is). Every other `${name}` is a required option. |
+| `x-location` | The path of an entry, relative to `minter.yaml`, ending in `.md`. `${uuid}` and `${now:<format>}`, the time in UTC, fill themselves (tokens `YYYY MM DD HH mm ss SSS`, `[text]` kept as is). Every other `${name}` is a required option. |
 | `required` | The fields that must be filled in. Every other field may stay empty. |
 | `additionalProperties: false` | Refuses a field that `properties` does not list. |
 | `x-content: true` | The body field. Its `default` is the outline of a new entry. |

@@ -86,7 +86,7 @@ One file declares every kind of entry, each an entity. Start from this one:
 An entity is a JSON Schema written in YAML. Its keys:
 
   description   what the entity is; every field needs one too
-  x-location    the path of a new entry, relative to minter.yaml:
+  x-location    the path of a new entry, relative to minter.yaml, ending in .md:
                   \${now:<format>}  the time in UTC; tokens YYYY MM DD HH mm ss SSS, [text] as is
                   \${uuid}          a random id
                   \${<name>}        the option --<name> of minter new: one name, no / or \\
