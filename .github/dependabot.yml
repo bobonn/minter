@@ -1,0 +1,7 @@
+# Raises the commits the workflows pin their actions to, with the version beside each.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

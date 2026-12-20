@@ -48,6 +48,7 @@ unit tests hand a use case a file system in memory and a clock that does not mov
 | `scripts/checkVersion.ts`    | Checks an exact version handed to the Release workflow         |
 | `scripts/eval.ts`            | `npm run eval`: the evals of the skill, on this checkout       |
 | `.github/workflows/`         | CI on master and pull requests; `release.yml` releases         |
+| `.github/dependabot.yml`     | Raises the commits the workflows pin their actions to          |
 | `RELEASING.md`               | How to pick a version and cut a release                        |
 
 npm publishes `dist/` only: Node will not strip types under `node_modules`, so an installed copy

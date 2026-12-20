@@ -28,4 +28,9 @@ describe('workflows', () => {
     assert.ok(nodes.length > 0)
     for (const step of nodes) assert.equal(step.with?.['package-manager-cache'], false)
   })
+
+  it('has Dependabot raise those commits', () => {
+    const config = parse(readFileSync(join(ROOT, '.github/dependabot.yml'), 'utf8')) as { updates: Array<{ 'package-ecosystem': string }> }
+    assert.ok(config.updates.some((update) => update['package-ecosystem'] === 'github-actions'))
+  })
 })
