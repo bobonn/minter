@@ -1,4 +1,4 @@
-import { formats } from '../domain/document.ts'
+import { formats, storage } from '../domain/document.ts'
 import { undeclared, wrongDefault } from '../domain/schema.ts'
 import { expand, unmarked } from '../domain/template.ts'
 import type { Config, ConfigProblem, EntitySchema } from '../domain/types.ts'
@@ -17,6 +17,12 @@ function annotations (deps: Deps, config: Config, name: string, schema: EntitySc
   for (const word of unmarked(schema['x-location'] ?? '')) {
     found.push(problem(`schema.${name}.x-location`, `{${word}} is not a placeholder — write \${${word}}`))
   }
+  // Each format decides where it keeps entries; an unknown format is a problem of its own.
+  const location = schema['x-location']
+  const refused = typeof location === 'string' && formats().includes(config.format)
+    ? storage(config.format).refuses(location)
+    : undefined
+  if (refused) found.push(problem(`schema.${name}.x-location`, `"${location}" ${refused}`))
 
   for (const [field, rule] of Object.entries(schema.properties ?? {})) {
     const at = `schema.${name}.properties.${field}`

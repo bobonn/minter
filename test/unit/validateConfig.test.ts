@@ -217,6 +217,12 @@ schema:
     ])
   })
 
+  it('names a location the format does not keep entries at', () => {
+    assert.deepEqual(check(sound.replace('x-location: "log/\${now:YYYYMMDD}.md"', 'x-location: "../../.zshenv"')), [
+      'schema.log.x-location: "../../.zshenv" does not end in .md — format md keeps each entry in a .md file'
+    ])
+  })
+
   it('allows only one body field', () => {
     const problems = check(`
 format: md

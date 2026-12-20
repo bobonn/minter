@@ -4,7 +4,8 @@ import { own } from './own.ts'
 
 /** How entries are written to and read back from a store. */
 export interface Storage {
-  ext: string
+  /** Why an entry may not be kept where this x-location says, or undefined when it may. */
+  refuses (location: string): string | undefined
   render (fields: Field[], given: Given): string
   /**
    * Values as YAML reads them; null, a bare key, is read as empty. Throws, saying what to fix, when
@@ -45,8 +46,13 @@ function readFrontmatter (yaml: string): Record<string, unknown> {
   return parsed as Record<string, unknown>
 }
 
+/** Entries of format md are files of their own, named by their location. */
+const EXTENSION = '.md'
+
 export const markdown: Storage = {
-  ext: 'md',
+  refuses (location) {
+    return location.endsWith(EXTENSION) ? undefined : `does not end in ${EXTENSION} — format md keeps each entry in a ${EXTENSION} file`
+  },
 
   /** Frontmatter from every field but the body, then the body exactly as given. */
   render (fields, given) {

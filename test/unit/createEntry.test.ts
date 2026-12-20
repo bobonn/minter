@@ -64,6 +64,20 @@ describe('createEntry', () => {
     assert.equal(created.path, '/project/people/someone.md')
   })
 
+  for (const dryRun of [false, true]) {
+    for (const location of ['../../.zshenv', 'people/${name}']) {
+      it(`refuses a location that is not a .md file${dryRun ? ' on a dry run' : ''}: ${location}`, () => {
+        const deps = testDeps({ '/project/minter.yaml': config.replace('"people/${name}.md"', `"${location}"`) })
+        const before = [...deps.fs.files.keys()]
+        assert.throws(
+          () => createEntry(deps, loadConfig(deps), { entity: 'person', given: { title: 'Dev', content: 'x' }, params: { name: 'x' }, dryRun }),
+          { message: `x-location "${location}" of person does not end in .md — format md keeps each entry in a .md file` }
+        )
+        assert.deepEqual([...deps.fs.files.keys()], before)
+      })
+    }
+  }
+
   for (const name of ['../../escaped', 'a/b', 'a\\b', '..', '.', '\u001b[31mx', 'bell\u0007', 'a\tb', 'a\u009bb']) {
     it(`refuses a part of the path that is not one name: ${JSON.stringify(name)}`, () => {
       const deps = testDeps(files)

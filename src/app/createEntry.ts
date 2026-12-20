@@ -48,6 +48,10 @@ function taken (path: string, location: string, params: string[]): string {
  */
 export function createEntry (deps: Deps, config: Config, request: NewEntry): Created {
   const schema = entity(config, request.entity)
+  const store = storage(config.format)
+  const location = locationOf(schema, request.entity)
+  const refused = store.refuses(location)
+  if (refused) throw new Error(`x-location "${location}" of ${request.entity} ${refused}`)
   const params = request.params ?? {}
   for (const [name, value] of Object.entries(params)) {
     const problem = notOneName(name, value)
@@ -60,10 +64,8 @@ export function createEntry (deps: Deps, config: Config, request: NewEntry): Cre
   const problems = [...wrong, ...validator().entry(schema, given, apart)]
   if (problems.length) throw new Problems(about, problems)
 
-  const store = storage(config.format)
   const text = store.render(fields, given)
 
-  const location = locationOf(schema, request.entity)
   // A location is read from where the config sits, so `../` and absolute paths reach outside it.
   const path = resolve(config.root, expand(location, sources, params))
   // A link is refused even when it leads nowhere: writing would create the file it points to.

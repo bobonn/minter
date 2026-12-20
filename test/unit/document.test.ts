@@ -183,7 +183,7 @@ describe('markdown with values that are not text', () => {
 
 describe('storage registry', () => {
   it('knows md', () => {
-    assert.equal(storage('md').ext, 'md')
+    assert.equal(storage('md'), markdown)
     assert.deepEqual(formats(), ['md'])
   })
 
@@ -200,5 +200,19 @@ describe('names every object has, such as toString', () => {
   it('leave a field of that name empty when it is not given', () => {
     const named: Field[] = [{ name: 'constructor', description: '' }, { name: 'toString', description: '', isContent: true }]
     assert.equal(markdown.render(named, {}), '---\nconstructor:\n---\n')
+  })
+})
+
+describe('markdown locations', () => {
+  it('keeps an entry at a location that ends in .md', () => {
+    for (const location of ['notes/${id}.md', '../shared/${uuid}.md', '/srv/notes/${now:YYYY}.md']) {
+      assert.equal(markdown.refuses(location), undefined, location)
+    }
+  })
+
+  it('refuses any other location, and says it must end in .md', () => {
+    for (const location of ['../../.zshenv', 'notes/${id}', 'notes/${id}.markdown', 'notes/${id}.md.sh', 'notes/${id}.MD']) {
+      assert.equal(markdown.refuses(location), 'does not end in .md — format md keeps each entry in a .md file', location)
+    }
   })
 })
