@@ -510,7 +510,7 @@ describe('minter new', () => {
     const result = await run(['new', 'person', '--name', '../../escaped', '--title', 'Dev', 'the body'], context)
     assert.equal(result.code, 1)
     assert.equal(result.err.join('\n'),
-      'minter new: "name" is used in the file path and cannot contain "/", "\\" or control characters, or be "." or ".." — got "../../escaped"')
+      'minter new: "name" is used in the file path and cannot contain "/", "\\", ":" or control characters, or be "." or ".." — got "../../escaped"')
     assert.deepEqual([...context.fs.files.keys()].filter((path) => path.endsWith('.md')), [])
   })
 

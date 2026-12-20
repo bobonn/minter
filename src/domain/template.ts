@@ -52,12 +52,12 @@ export function pattern (value: string): RegExp {
 /**
  * Why a value cannot fill a placeholder of a location, or nothing when it can. A placeholder names
  * one file or directory, as `pattern` reads it back: a "/" or "\\" would reach into another
- * directory, "." or ".." would climb out of this one, and a control character makes a name that
- * nobody can read or type.
+ * directory, "." or ".." would climb out of this one, a ":" names a drive or a hidden stream on
+ * Windows, and a control character makes a name that nobody can read or type.
  */
 export function notOneName (name: string, value: string): string | undefined {
-  if (!/[/\\\u0000-\u001f\u007f-\u009f]/.test(value) && value !== '.' && value !== '..') return undefined
-  return `"${name}" is used in the file path and cannot contain "/", "\\" or control characters, or be "." or ".." — got "${value}"`
+  if (!/[/\\:\u0000-\u001f\u007f-\u009f]/.test(value) && value !== '.' && value !== '..') return undefined
+  return `"${name}" is used in the file path and cannot contain "/", "\\", ":" or control characters, or be "." or ".." — got "${value}"`
 }
 
 /** Units of time a `${now}` can name, finest first, each with the token that names it. */

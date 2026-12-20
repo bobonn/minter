@@ -89,7 +89,7 @@ An entity is a JSON Schema written in YAML. Its keys:
   x-location    the path of a new entry, relative to minter.yaml:
                   \${now:<format>}  the time in UTC; tokens YYYY MM DD HH mm ss SSS, [text] as is
                   \${uuid}          a random id
-                  \${<name>}        the option --<name> of minter new: one name, no / or \\
+                  \${<name>}        the option --<name> of minter new: one name, no / \\ or :
   required      the fields that must be filled in; any other may stay empty
   properties    the fields; each becomes an option --<field> of minter new
   x-content     true on the one field that holds the text below the front matter

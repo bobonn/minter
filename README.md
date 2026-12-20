@@ -190,8 +190,8 @@ A default on the `x-content` field is the outline of every new entry; text you p
   `[brackets]` stays as it is. `${now}` alone gives `2026-12-19T17:57:45Z`.
 - `${uuid}` — a random id.
 - any other `${name}` — a required option of `minter new`: `x-location: "tasks/${project}/${id}.md"`
-  is filled by `minter new task --project home --id fix-tap`. Its value is one name: no `/` or `\`,
-  and not `.` or `..`.
+  is filled by `minter new task --project home --id fix-tap`. Its value is one name: no `/`, `\`
+  or `:`, and not `.` or `..`.
 
 `minter validate` checks the files whose paths fit a location. The other `.md` files in an entity's
 folder, such as `quotes/my-quote.md` for `quotes/${uuid}.md`, it lists as not checked.

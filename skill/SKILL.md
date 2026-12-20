@@ -51,8 +51,8 @@ minter help <entity> --json
 }
 ```
 
-`options` and `fields` are both passed as `--<name> <value>`. An option's value is one name: no `/`
-or `\`, and not `.` or `..`. A field may carry:
+`options` and `fields` are both passed as `--<name> <value>`. An option's value is one name: no `/`,
+`\` or `:`, and not `.` or `..`. A field may carry:
 
 | Key | Means |
 | --- | --- |
@@ -195,7 +195,7 @@ After every change run `minter schema validate --json`, and fix each problem at 
 | `unknown option "--<name>" — have ...`     | Use one of the listed options.                              |
 | `--<name> needs a value`                   | Give a value after the option.                              |
 | `missing --<name>, the location needs it`  | Pass that option.                                           |
-| `"<name>" is used in the file path ...`    | Pass one name: no `/` or `\`, not `.` or `..`.              |
+| `"<name>" is used in the file path ...`    | Pass one name: no `/`, `\` or `:`, not `.` or `..`.         |
 | `x-location "..." ... does not end in .md` | Make `x-location` end in `.md`.                             |
 | `x-location "..." ... leads out of ...`    | Keep `x-location` in the folder of `minter.yaml`.           |
 | `<path> ... through the link ...`          | Tell the user which link leads out of the project.          |

@@ -79,12 +79,12 @@ describe('createEntry', () => {
     }
   }
 
-  for (const name of ['../../escaped', 'a/b', 'a\\b', '..', '.', '\u001b[31mx', 'bell\u0007', 'a\tb', 'a\u009bb']) {
+  for (const name of ['../../escaped', 'a/b', 'a\\b', 'a:s', 'C:', '10:30', '..', '.', '\u001b[31mx', 'bell\u0007', 'a\tb', 'a\u009bb']) {
     it(`refuses a part of the path that is not one name: ${JSON.stringify(name)}`, () => {
       const deps = testDeps(files)
       assert.throws(
         () => createEntry(deps, loadConfig(deps), { entity: 'person', given: { title: 'Dev', content: 'x' }, params: { name } }),
-        { message: `"name" is used in the file path and cannot contain "/", "\\" or control characters, or be "." or ".." — got "${name}"` }
+        { message: `"name" is used in the file path and cannot contain "/", "\\", ":" or control characters, or be "." or ".." — got "${name}"` }
       )
       assert.deepEqual([...deps.fs.files.keys()], ['/project/minter.yaml'])
     })
