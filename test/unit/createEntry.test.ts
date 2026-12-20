@@ -191,6 +191,42 @@ describe('createEntry', () => {
     assert.ok(!deps.fs.files.has('/outside.txt'))
   })
 
+  it('refuses a folder of the project that a link takes out of it', () => {
+    const deps = testDeps({ ...files, '/home/cards/old.md': 'old' }, '', { '/project/people': '/home/cards' })
+    assert.throws(
+      () => createEntry(deps, loadConfig(deps), { entity: 'person', given: { title: 'Dev', content: 'x' }, params: { name: 'x' } }),
+      { message: '/project/people/x.md leads out of /project, the folder of minter.yaml, through the link /project/people ' +
+        'to /home/cards — minter writes each entry in that folder or below' }
+    )
+    assert.ok(!deps.fs.files.has('/home/cards/x.md'))
+  })
+
+  it('refuses the folder a link takes out on a dry run too, and when the folders under the link are not there yet', () => {
+    const deep = config.replace('x-location: "people/${name}.md"', 'x-location: "skills/${name}/SKILL.md"')
+    const deps = testDeps({ '/project/minter.yaml': deep, '/home/.claude/skills/other/SKILL.md': 'other' }, '',
+      { '/project/skills': '/home/.claude/skills' })
+    for (const dryRun of [true, false]) {
+      assert.throws(
+        () => createEntry(deps, loadConfig(deps), { entity: 'person', given: { title: 'Dev', content: 'x' }, params: { name: 'helper' }, dryRun }),
+        /^Error: \/project\/skills\/helper\/SKILL\.md leads out of \/project, the folder of minter\.yaml, through the link \/project\/skills to \/home\/\.claude\/skills/
+      )
+    }
+    assert.ok(!deps.fs.files.has('/home/.claude/skills/helper/SKILL.md'))
+  })
+
+  it('writes through a link that stays in the project', () => {
+    const deps = testDeps({ ...files, '/project/cards/old.md': 'old' }, '', { '/project/people': '/project/cards' })
+    const created = createEntry(deps, loadConfig(deps), { entity: 'person', given: { title: 'Dev', content: 'x' }, params: { name: 'x' } })
+    assert.equal(created.path, '/project/people/x.md')
+    assert.ok(deps.fs.files.has('/project/cards/x.md'))
+  })
+
+  it('writes in a project that a link leads to', () => {
+    const deps = testDeps({ '/data/project/minter.yaml': config }, '', { '/project': '/data/project' })
+    createEntry(deps, loadConfig(deps), { entity: 'person', given: { title: 'Dev', content: 'x' }, params: { name: 'x' } })
+    assert.ok(deps.fs.files.has('/data/project/people/x.md'))
+  })
+
   for (const location of ['../elsewhere/${name}.md', '/cards/${name}.md']) {
     it(`refuses a location that leads out of the folder of minter.yaml: ${location}`, () => {
       const deps = testDeps({ '/project/minter.yaml': config.replace('x-location: "people/${name}.md"', `x-location: "${location}"`) })

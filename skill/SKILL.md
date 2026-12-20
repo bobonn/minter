@@ -198,6 +198,7 @@ After every change run `minter schema validate --json`, and fix each problem at 
 | `"<name>" is used in the file path ...`    | Pass one name: no `/` or `\`, not `.` or `..`.              |
 | `x-location "..." ... does not end in .md` | Make `x-location` end in `.md`.                             |
 | `x-location "..." ... leads out of ...`    | Keep `x-location` in the folder of `minter.yaml`.           |
+| `<path> ... through the link ...`          | Tell the user which link leads out of the project.          |
 | `the body is given twice ...`              | Give the body as the argument or as its flag, not both.     |
 | `unexpected argument "..." — ...`          | The entity has no body: pass only `--<field> <value>`.      |
 | `... already exists`                       | Pick another name, or delete the file first.                |

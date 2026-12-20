@@ -1,4 +1,4 @@
-import { dirname, resolve } from 'node:path'
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { storage } from '../domain/document.ts'
 import { Problems } from '../domain/problems.ts'
 import { converted, fieldsOf, locationOf, withoutEmpty } from '../domain/schema.ts'
@@ -6,7 +6,7 @@ import { applyDefaults, expand, finest, notOneName, placeholders } from '../doma
 import type { Config, Field, Given } from '../domain/types.ts'
 import { validator } from '../domain/validation.ts'
 import { entity } from './config.ts'
-import type { Deps } from './ports.ts'
+import type { Deps, FileSystem } from './ports.ts'
 import { sourcesFor } from './sources.ts'
 
 export interface Created {
@@ -43,6 +43,23 @@ function taken (path: string, location: string, params: string[]): string {
 }
 
 /**
+ * The first folder on the way from `root` down to `dir` that a link takes out of `root`, and where
+ * it leads; nothing when the folders that are there all stay in it.
+ */
+function linkOut (fs: FileSystem, root: string, dir: string): { link: string, to: string } | undefined {
+  const top = fs.real(root)
+  let at = root
+  for (const step of relative(root, dir).split(sep).filter(Boolean)) {
+    at = join(at, step)
+    if (!fs.exists(at)) return undefined
+    const to = fs.real(at)
+    const rest = relative(top, to)
+    if (rest.split(sep)[0] === '..' || isAbsolute(rest)) return { link: at, to }
+  }
+  return undefined
+}
+
+/**
  * Create one entry: check it against the schema, render it through the configured storage, write
  * it where the location says. The storage decides the format, the location decides the name.
  */
@@ -71,6 +88,11 @@ export function createEntry (deps: Deps, config: Config, request: NewEntry): Cre
   const refusedFilled = store.refuses(filled)
   if (refusedFilled) throw new Error(`x-location "${location}" of ${request.entity}, filled in as "${filled}", ${refusedFilled}`)
   const path = resolve(config.root, filled)
+  const out = linkOut(deps.fs, config.root, dirname(path))
+  if (out) {
+    throw new Error(`${path} leads out of ${config.root}, the folder of minter.yaml, through the link ${out.link} ` +
+      `to ${out.to} — minter writes each entry in that folder or below`)
+  }
   // A link is refused even when it leads nowhere: writing would create the file it points to.
   const target = deps.fs.link(path)
   if (target !== undefined) {
