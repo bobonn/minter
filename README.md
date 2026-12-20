@@ -304,9 +304,6 @@ When none of those folders is there, name one with `--agents`. Run it again afte
 
 ## As a Claude Code plugin
 
-The `minter` plugin brings minter to every Claude Code session, in the cloud too, and keeps a minter
-folder valid while Claude works in it. Add this repository as a marketplace and install the plugin:
-
 ```
 /plugin marketplace add bobonn/minter
 /plugin install minter@minter
@@ -314,21 +311,14 @@ folder valid while Claude works in it. Add this repository as a marketplace and 
 
 Or on claude.ai: **Customize → Plugins → Add → Add marketplace**, `bobonn/minter`, then turn `minter` on.
 
-The plugin's version is the version of minter it installs. It:
+The plugin works only in a folder with a `minter.yaml`. There it gives Claude the minter skill and
+three hooks:
 
-- installs `@bobonn/minter` at that version when a session starts in a minter folder, or on the
-  first edit of one, and puts `minter` on the shell's `PATH`;
-- tells Claude about each minter folder it works in — `MINTER_DIR`, the project, the working
-  directory, and `/mnt/project-files` in a Claude project — with its entities and what
-  `minter validate` reports there;
-- refuses a `Write` that would create a file where an entity's `x-location` puts entries, and names
-  the `minter new` that creates it instead;
-- runs `minter validate` after every `Write`, `Edit` or shell command that touches a markdown file
-  or `minter.yaml` in a minter folder, and hands Claude each problem to fix;
-- carries the skill that `minter skill install` installs.
-
-A folder is a minter folder when it, or a folder above it, holds a `minter.yaml` or `minter.yml`.
-Everywhere else the hooks do nothing: a session that never meets a minter folder never runs npm.
+- **Session start:** installs minter and tells Claude which entities the folder has.
+- **Before a file is created:** if the file is a new entry, the hook stops it and tells Claude to
+  use `minter new`.
+- **After a file is changed:** if an entry breaks the rules, the hook fails and shows Claude what
+  to fix.
 
 ## License
 
