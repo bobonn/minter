@@ -1,0 +1,12 @@
+{
+  "name": "minter",
+  "version": "1.0.0",
+  "description": "Keeps a minter folder valid: new entries go through minter new, and every edit is validated",
+  "author": {
+    "name": "bobonn",
+    "url": "https://github.com/bobonn"
+  },
+  "homepage": "https://github.com/bobonn/minter#as-a-claude-code-plugin",
+  "repository": "https://github.com/bobonn/minter",
+  "license": "MIT"
+}

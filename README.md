@@ -302,6 +302,24 @@ minter skill install --dry-run               # say what it would do, write nothi
 
 When none of those folders is there, name one with `--agents`. Run it again after upgrading minter.
 
+## As a Claude Code plugin
+
+```
+/plugin marketplace add bobonn/minter
+/plugin install minter@minter
+```
+
+Or on claude.ai: **Customize → Plugins → Add → Add marketplace**, `bobonn/minter`, then turn `minter` on.
+
+The plugin works only in a folder with a `minter.yaml`. There it gives Claude the minter skill and
+three hooks:
+
+- **Session start:** installs minter and tells Claude which entities the folder has.
+- **Before a file is created:** if the file is a new entry, the hook stops it and tells Claude to
+  use `minter new`.
+- **After a file is changed:** if an entry breaks the rules, the hook fails and shows Claude what
+  to fix.
+
 ## License
 
 [MIT](LICENSE)

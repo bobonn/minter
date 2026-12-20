@@ -1,0 +1,15 @@
+{
+  "name": "minter",
+  "owner": {
+    "name": "bobonn",
+    "url": "https://github.com/bobonn"
+  },
+  "description": "Claude Code plugins for minter",
+  "plugins": [
+    {
+      "name": "minter",
+      "source": "./plugin",
+      "description": "Keeps a minter folder valid: new entries go through minter new, and every edit is validated"
+    }
+  ]
+}

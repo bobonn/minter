@@ -42,10 +42,13 @@ unit tests hand a use case a file system in memory and a clock that does not mov
 | `schemas/config.schema.json` | Metaschema of `minter.yaml`; `minter schema validate` reads it |
 | `skill/SKILL.md`             | The skill agents install; `minter skill install` copies it     |
 | `skill/evals/`               | Tasks for an agent with the skill, and how each is graded      |
+| `plugin/`                    | The Claude Code plugin: hooks that install and run minter      |
+| `.claude-plugin/`            | The marketplace that lists the plugin                          |
 | `test/unit/`                 | One file per module, file system in memory, fixed clock        |
 | `test/e2e/`                  | The real binary in a temporary directory, and as installed     |
 | `scripts/build.ts`           | Builds `dist/`, the JavaScript npm publishes                   |
 | `scripts/checkVersion.ts`    | Checks an exact version handed to the Release workflow         |
+| `scripts/syncPlugin.ts`      | Gives the plugin the package version and `skill/SKILL.md`      |
 | `scripts/eval.ts`            | `npm run eval`: the evals of the skill, on this checkout       |
 | `.github/workflows/`         | CI on master and pull requests; `release.yml` releases         |
 | `.github/dependabot.yml`     | Raises the commits the workflows pin their actions to          |
@@ -56,6 +59,19 @@ must be JavaScript. `dist/` mirrors the repository root, so a file that ships be
 copied there by `scripts/build.ts` and resolved through `src/adapters/node.ts`;
 `test/e2e/package.test.ts` installs the tarball and catches one left behind. A path relative to the
 working directory breaks as soon as someone runs the command from elsewhere.
+
+## The plugin
+
+`plugin/` is a Claude Code plugin: hooks that install minter and run it while Claude edits a minter
+folder.
+
+- **Change the skill in `skill/SKILL.md` only**, then run `node scripts/syncPlugin.ts` to copy it
+  into the plugin. Never edit `plugin/skills/` by hand, nor the plugin's version: a release sets it.
+- **Keep the hooks silent outside a minter folder.** They run in every session of everyone who
+  installs the plugin.
+- **Write the hook scripts in plain JavaScript, with no dependencies.** They run before minter is
+  installed.
+- **Test a hook in `test/e2e/plugin.test.ts`**, with a fake npm.
 
 ## Merging
 
