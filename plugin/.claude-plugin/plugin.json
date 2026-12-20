@@ -1,0 +1,12 @@
+{
+  "name": "minter",
+  "version": "1.0.0",
+  "description": "Installs the minter CLI at this version, teaches Claude to use it, sends new entries through minter new and validates every markdown edit in a folder with a minter.yaml",
+  "author": {
+    "name": "bobonn",
+    "url": "https://github.com/bobonn"
+  },
+  "homepage": "https://github.com/bobonn/minter#as-a-claude-code-plugin",
+  "repository": "https://github.com/bobonn/minter",
+  "license": "MIT"
+}

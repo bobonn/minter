@@ -302,6 +302,35 @@ minter skill install --dry-run               # say what it would do, write nothi
 
 When none of those folders is there, name one with `--agents`. Run it again after upgrading minter.
 
+## As a Claude Code plugin
+
+The `minter` plugin brings minter to every Claude Code session, in the cloud too, and keeps a minter
+folder valid while Claude works in it. Add this repository as a marketplace and install the plugin:
+
+```
+/plugin marketplace add bobonn/minter
+/plugin install minter@minter
+```
+
+On claude.ai: **Customize → Plugins → Add → Add marketplace**, `bobonn/minter`, then turn `minter` on.
+A plugin turned on for your account reaches Claude Code in the terminal and in cloud sessions.
+
+The plugin's version is the version of minter it installs. It:
+
+- installs `@bobonn/minter` at that version when a session starts, and puts `minter` on the shell's
+  `PATH`;
+- tells Claude about each minter folder it works in — `MINTER_DIR`, the project, the working
+  directory, and `/mnt/project-files` in a Claude project — with its entities and what
+  `minter validate` reports there;
+- refuses a `Write` that would create a file where an entity's `x-location` puts entries, and names
+  the `minter new` that creates it instead;
+- runs `minter validate` after every `Write`, `Edit` or shell command that touches a markdown file
+  or `minter.yaml` in a minter folder, and hands Claude each problem to fix;
+- carries the skill that `minter skill install` installs.
+
+A folder is a minter folder when it, or a folder above it, holds a `minter.yaml`. Everywhere else
+the hooks do nothing.
+
 ## License
 
 [MIT](LICENSE)

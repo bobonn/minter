@@ -47,6 +47,7 @@
   "scripts": {
     "build": "node scripts/build.ts",
     "prepack": "npm run build",
+    "version": "node scripts/syncPlugin.ts && git add plugin",
     "typecheck": "tsc --noEmit",
     "test": "node --disable-warning=ExperimentalWarning --test test/unit/*.test.ts test/e2e/*.test.ts",
     "test:unit": "node --disable-warning=ExperimentalWarning --test test/unit/*.test.ts",
