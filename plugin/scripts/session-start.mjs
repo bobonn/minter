@@ -1,29 +1,17 @@
-// SessionStart: installs minter at the plugin's version, puts it on the PATH of the session's
-// shell, and tells Claude about each minter folder it works in. Never fails the session: what goes
-// wrong is said, so Claude knows the checks are off.
-import { spawnSync } from 'node:child_process'
-import { appendFileSync, mkdirSync } from 'node:fs'
-import { binDir, dataDir, entities, installedVersion, knownRoots, problems, version } from './lib.mjs'
+// SessionStart: when the session works in a minter folder, installs minter at the plugin's
+// version, puts it on the PATH of the session's shell, and tells Claude about each folder. A
+// session with no minter folder gets nothing: no npm, no context. Never fails the session: what
+// goes wrong is said, so Claude knows the checks are off.
+import { appendFileSync } from 'node:fs'
+import { binDir, ensureMinter, entities, knownRoots, problems, version } from './lib.mjs'
+
+const roots = knownRoots()
+if (roots.length === 0) process.exit(0)
 
 const wanted = version()
-
-function install () {
-  if (installedVersion() === wanted) return null
-  mkdirSync(dataDir(), { recursive: true })
-  const run = spawnSync('npm', ['install', '--prefix', dataDir(), '--no-audit', '--no-fund', '--save-exact', '--ignore-scripts', `@bobonn/minter@${wanted}`], {
-    encoding: 'utf8', shell: process.platform === 'win32', timeout: 90_000
-  })
-  if (installedVersion() === wanted) return null
-  return (run.stderr || run.stdout || String(run.error ?? `npm exited with ${run.status}`)).trim().split('\n').slice(-5).join('\n')
-}
-
-const failure = install()
-const roots = knownRoots()
-
+const failure = ensureMinter()
 if (failure !== null) {
-  if (roots.length > 0) {
-    console.log(`minter ${wanted} could not be installed, so no hook checks the minter folder ${roots.join(', ')} in this session. npm said:\n${failure}`)
-  }
+  console.log(`minter ${wanted} could not be installed, so no hook checks the minter folder ${roots.join(', ')} in this session. npm said:\n${failure}`)
   process.exit(0)
 }
 

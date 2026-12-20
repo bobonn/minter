@@ -317,8 +317,8 @@ A plugin turned on for your account reaches Claude Code in the terminal and in c
 
 The plugin's version is the version of minter it installs. It:
 
-- installs `@bobonn/minter` at that version when a session starts, and puts `minter` on the shell's
-  `PATH`;
+- installs `@bobonn/minter` at that version when a session starts in a minter folder, or on the
+  first edit of one, and puts `minter` on the shell's `PATH`;
 - tells Claude about each minter folder it works in — `MINTER_DIR`, the project, the working
   directory, and `/mnt/project-files` in a Claude project — with its entities and what
   `minter validate` reports there;
@@ -328,8 +328,8 @@ The plugin's version is the version of minter it installs. It:
   or `minter.yaml` in a minter folder, and hands Claude each problem to fix;
 - carries the skill that `minter skill install` installs.
 
-A folder is a minter folder when it, or a folder above it, holds a `minter.yaml`. Everywhere else
-the hooks do nothing.
+A folder is a minter folder when it, or a folder above it, holds a `minter.yaml` or `minter.yml`.
+Everywhere else the hooks do nothing: a session that never meets a minter folder never runs npm.
 
 ## License
 

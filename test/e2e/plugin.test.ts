@@ -31,14 +31,36 @@ schema:
 interface Run { code: number | null, stdout: string }
 
 /** Runs one of the plugin's hook scripts the way Claude Code does: the event on stdin. */
-async function hook (script: string, input: unknown, env: Record<string, string>): Promise<Run> {
+async function hook (script: string, input: unknown, env: Record<string, string | undefined>, cwd?: string): Promise<Run> {
   return await new Promise((done) => {
-    const child = execFile(process.execPath, [join(PLUGIN, 'scripts', script)], { env: { ...ENV, ...env } }, (error, stdout) => {
+    const child = execFile(process.execPath, [join(PLUGIN, 'scripts', script)], { env: { ...ENV, ...env }, cwd }, (error, stdout) => {
       done({ code: error === null ? 0 : (error.code as number), stdout })
     })
     child.stdin!.end(JSON.stringify(input))
   })
 }
+
+/** A minter that runs this checkout, where npm would have installed the package. */
+function shim (data: string): void {
+  mkdirSync(join(data, 'node_modules/.bin'), { recursive: true })
+  const path = join(data, 'node_modules/.bin/minter')
+  writeFileSync(path, `#!/bin/sh\nexec "${process.execPath}" --disable-warning=ExperimentalWarning "${BIN}" "$@"\n`)
+  chmodSync(path, 0o755)
+}
+
+/** A folder holding an npm that logs each call to calls.log, then installs this checkout or fails. */
+function fakeNpm (dir: string, works: boolean): string {
+  const fakes = join(dir, works ? 'npm-works' : 'npm-fails')
+  mkdirSync(fakes, { recursive: true })
+  const body = works
+    ? `mkdir -p "$3/node_modules/.bin"\nprintf '#!/bin/sh\\nexec "%s" --disable-warning=ExperimentalWarning "%s" "$@"\\n' "${process.execPath}" "${BIN}" > "$3/node_modules/.bin/minter"\nchmod +x "$3/node_modules/.bin/minter"\n`
+    : 'echo "npm error 404 no such package" >&2\nexit 1\n'
+  writeFileSync(join(fakes, 'npm'), `#!/bin/sh\necho call >> "${fakes}/calls.log"\n${body}`)
+  chmodSync(join(fakes, 'npm'), 0o755)
+  return fakes
+}
+
+const calls = (fakes: string): number => existsSync(join(fakes, 'calls.log')) ? readFileSync(join(fakes, 'calls.log'), 'utf8').split('\n').filter(Boolean).length : 0
 
 describe('the Claude Code plugin', () => {
   it('has the version of the package, so its hooks install the minter released with it', () => {
@@ -81,10 +103,7 @@ describe('the Claude Code plugin', () => {
       writeFileSync(join(folder, 'cards', 'tea.md'), '---\ntitle: Tea\n---\n')
       // Where the plugin installs minter, with this checkout standing in for the npm package.
       data = join(dir, 'data')
-      mkdirSync(join(data, 'node_modules/.bin'), { recursive: true })
-      const shim = join(data, 'node_modules/.bin/minter')
-      writeFileSync(shim, `#!/bin/sh\nexec "${process.execPath}" --disable-warning=ExperimentalWarning "${BIN}" "$@"\n`)
-      chmodSync(shim, 0o755)
+      shim(data)
       env = { CLAUDE_PLUGIN_DATA: data, MINTER_DIR: folder }
     })
 
@@ -101,14 +120,48 @@ describe('the Claude Code plugin', () => {
     })
 
     it('say at the start that the checks are off when minter cannot be installed', async () => {
-      const fakes = join(dir, 'fakes')
-      mkdirSync(fakes, { recursive: true })
-      writeFileSync(join(fakes, 'npm'), '#!/bin/sh\necho "npm error 404 no such package" >&2\nexit 1\n')
-      chmodSync(join(fakes, 'npm'), 0o755)
-      const run = await hook('session-start.mjs', {}, { ...env, CLAUDE_PLUGIN_DATA: join(dir, 'empty'), PATH: fakes })
+      const fakes = fakeNpm(dir, false)
+      const run = await hook('session-start.mjs', {}, { ...env, CLAUDE_PLUGIN_DATA: join(dir, 'start-fails'), PATH: `${fakes}:/usr/bin:/bin` })
       assert.equal(run.code, 0)
       assert.match(run.stdout, /could not be installed/)
       assert.match(run.stdout, /no such package/)
+    })
+
+    it('install nothing and say nothing at the start of a session with no minter folder', async () => {
+      const fakes = fakeNpm(join(dir, 'idle'), true)
+      const plain = join(dir, 'plain')
+      mkdirSync(plain, { recursive: true })
+      const run = await hook('session-start.mjs', {}, { CLAUDE_PLUGIN_DATA: join(dir, 'idle-data'), MINTER_DIR: undefined, PATH: `${fakes}:/usr/bin:/bin` }, plain)
+      assert.equal(run.code, 0)
+      assert.equal(run.stdout, '')
+      assert.equal(calls(fakes), 0)
+    })
+
+    it('find a folder whose config is minter.yml', async () => {
+      const yml = join(dir, 'yml')
+      mkdirSync(join(yml, 'cards'), { recursive: true })
+      writeFileSync(join(yml, 'minter.yml'), CONFIG)
+      const run = await hook('guard-new-entry.mjs', { tool_name: 'Write', tool_input: { file_path: join(yml, 'cards', 'milk.md') } }, env)
+      assert.equal(JSON.parse(run.stdout).hookSpecificOutput.permissionDecision, 'deny')
+    })
+
+    it('install minter on the first edit of a minter folder the session started without', async () => {
+      const fakes = fakeNpm(join(dir, 'late'), true)
+      const path = join(folder, 'cards', 'tea.md')
+      writeFileSync(path, '---\ntitle: Tea\ncolour: green\n---\n')
+      const run = await hook('validate-after-edit.mjs', { tool_name: 'Edit', tool_input: { file_path: path } }, { CLAUDE_PLUGIN_DATA: join(dir, 'late-data'), PATH: `${fakes}:/usr/bin:/bin` })
+      writeFileSync(path, '---\ntitle: Tea\n---\n')
+      assert.equal(calls(fakes), 1)
+      assert.match(JSON.parse(run.stdout).reason, /unknown field "colour"/)
+    })
+
+    it('say once that an edit went unchecked when minter cannot be installed, then leave npm alone for a while', async () => {
+      const fakes = fakeNpm(join(dir, 'broken'), false)
+      const input = { tool_name: 'Edit', tool_input: { file_path: join(folder, 'cards', 'tea.md') } }
+      const first = await hook('validate-after-edit.mjs', input, { CLAUDE_PLUGIN_DATA: join(dir, 'broken-data'), PATH: `${fakes}:/usr/bin:/bin` })
+      assert.match(JSON.parse(first.stdout).hookSpecificOutput.additionalContext, /could not be installed/)
+      await hook('validate-after-edit.mjs', input, { CLAUDE_PLUGIN_DATA: join(dir, 'broken-data'), PATH: `${fakes}:/usr/bin:/bin` })
+      assert.equal(calls(fakes), 1)
     })
 
     it('refuse to write a new entry by hand, and name the minter new that creates it', async () => {

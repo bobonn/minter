@@ -1,7 +1,7 @@
 // Shared by the plugin's hooks. Plain JavaScript with no dependencies: it runs from the plugin's
 // cache under whatever Node the user has, before minter itself is installed.
 import { spawnSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -23,6 +23,31 @@ export function installedVersion () {
   if (!existsSync(bin())) return null
   const run = spawnSync(bin(), ['--version'], { encoding: 'utf8', shell: process.platform === 'win32' })
   return run.status === 0 ? run.stdout.trim() : null
+}
+
+/** How long a failed install keeps hooks from calling npm again, so a broken network does not
+ *  slow down every edit. */
+const RETRY_AFTER_MS = 10 * 60_000
+
+/** Installs minter at the plugin's version unless it is there already. Returns null once it
+ *  runs, or the last lines npm printed when it does not. Only called for a minter folder, so a
+ *  session that has none never reaches npm. */
+export function ensureMinter () {
+  const wanted = version()
+  if (installedVersion() === wanted) return null
+  const failed = join(dataDir(), 'install-failed.txt')
+  if (existsSync(failed) && Date.now() - statSync(failed).mtimeMs < RETRY_AFTER_MS) return readFileSync(failed, 'utf8')
+  mkdirSync(dataDir(), { recursive: true })
+  const run = spawnSync('npm', ['install', '--prefix', dataDir(), '--no-audit', '--no-fund', '--save-exact', '--ignore-scripts', `@bobonn/minter@${wanted}`], {
+    encoding: 'utf8', shell: process.platform === 'win32', timeout: 90_000
+  })
+  if (installedVersion() === wanted) {
+    rmSync(failed, { force: true })
+    return null
+  }
+  const said = (run.stderr || run.stdout || String(run.error ?? `npm exited with ${run.status}`)).trim().split('\n').slice(-5).join('\n')
+  writeFileSync(failed, said)
+  return said
 }
 
 /** Runs minter with --json against the config in root; returns the exit code and the parsed answer. */

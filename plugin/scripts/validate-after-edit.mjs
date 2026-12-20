@@ -2,10 +2,9 @@
 // `minter validate` there and hands Claude every problem, so a broken or stray entry is fixed now,
 // however it was written.
 import { dirname, resolve } from 'node:path'
-import { findRoot, inside, installedVersion, isConfig, knownRoots, problems, readInput } from './lib.mjs'
+import { bin, ensureMinter, findRoot, inside, isConfig, knownRoots, problems, readInput, version } from './lib.mjs'
 
 const input = await readInput()
-if (installedVersion() === null) process.exit(0)
 
 /** The minter folders this call may have changed, and whether it changed a minter.yaml. */
 function touched () {
@@ -23,7 +22,22 @@ function touched () {
   return root === null ? [] : [{ root, schema: isConfig(path) }]
 }
 
-const reports = touched().flatMap(({ root, schema }) => {
+const folders = touched()
+if (folders.length === 0) process.exit(0)
+
+// A minter folder can appear after the session started, so minter is installed on first need.
+const failure = ensureMinter()
+if (failure !== null) {
+  console.log(JSON.stringify({
+    hookSpecificOutput: {
+      hookEventName: 'PostToolUse',
+      additionalContext: `minter ${version()} could not be installed, so this edit of ${folders.map(({ root }) => root).join(', ')} was not validated. npm said:\n${failure}`
+    }
+  }))
+  process.exit(0)
+}
+
+const reports = folders.flatMap(({ root, schema }) => {
   const found = problems(root, { schema })
   return found.length === 0 ? [] : [`minter validate in ${root}:\n${found.map((line) => `- ${line}`).join('\n')}`]
 })
@@ -31,5 +45,5 @@ if (reports.length === 0) process.exit(0)
 
 console.log(JSON.stringify({
   decision: 'block',
-  reason: `${reports.join('\n\n')}\n\nFix these before going on: \`minter help <entity> --json\` gives the fields, and \`minter validate --json\` checks again.`
+  reason: `${reports.join('\n\n')}\n\nFix these before going on: \`minter help <entity> --json\` gives the fields, and \`minter validate --json\` checks again. If \`minter\` is not on PATH, it is ${bin()}.`
 }))
