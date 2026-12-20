@@ -191,26 +191,26 @@ describe('createEntry', () => {
     assert.ok(!deps.fs.files.has('/outside.txt'))
   })
 
-  it('reaches outside the config directory when the location says so', () => {
-    const elsewhere = config.replace('x-location: "people/${name}.md"', 'x-location: "../elsewhere/${name}.md"')
-    const deps = testDeps({ '/project/minter.yaml': elsewhere })
-    const created = createEntry(deps, loadConfig(deps), {
-      entity: 'person',
-      given: { title: 'Dev', content: 'the body' },
-      params: { name: 'someone' }
+  for (const location of ['../elsewhere/${name}.md', '/cards/${name}.md']) {
+    it(`refuses a location that leads out of the folder of minter.yaml: ${location}`, () => {
+      const deps = testDeps({ '/project/minter.yaml': config.replace('x-location: "people/${name}.md"', `x-location: "${location}"`) })
+      const before = [...deps.fs.files.keys()]
+      assert.throws(
+        () => createEntry(deps, loadConfig(deps), { entity: 'person', given: { title: 'Dev', content: 'the body' }, params: { name: 'someone' } }),
+        { message: `x-location "${location}" of person leads out of the folder of minter.yaml — format md keeps each entry in that folder or below` }
+      )
+      assert.deepEqual([...deps.fs.files.keys()], before)
     })
-    assert.equal(created.path, '/elsewhere/someone.md')
-  })
+  }
 
-  it('takes an absolute location as it is', () => {
-    const absolute = config.replace('x-location: "people/${name}.md"', 'x-location: "/cards/${name}.md"')
-    const deps = testDeps({ '/project/minter.yaml': absolute })
-    const created = createEntry(deps, loadConfig(deps), {
-      entity: 'person',
-      given: { title: 'Dev', content: 'the body' },
-      params: { name: 'someone' }
-    })
-    assert.equal(created.path, '/cards/someone.md')
+  it('refuses a location that leads out only once it is filled in', () => {
+    const deps = testDeps({ '/project/minter.yaml': config.replace('x-location: "people/${name}.md"', 'x-location: "${now:[..]}/${name}.md"') })
+    const before = [...deps.fs.files.keys()]
+    assert.throws(
+      () => createEntry(deps, loadConfig(deps), { entity: 'person', given: { title: 'Dev', content: 'the body' }, params: { name: 'someone' } }),
+      { message: 'x-location "${now:[..]}/${name}.md" of person, filled in as "../someone.md", leads out of the folder of minter.yaml — format md keeps each entry in that folder or below' }
+    )
+    assert.deepEqual([...deps.fs.files.keys()], before)
   })
 
   it('checks against the schema before writing anything', () => {

@@ -48,12 +48,17 @@ function readFrontmatter (yaml: string): Record<string, unknown> {
   return parsed as Record<string, unknown>
 }
 
-/** Entries of format md are files of their own, named by their location. */
+/** Entries of format md are files of their own, named by their location, in the folder of the config or below. */
 const EXTENSION = '.md'
 
 export const markdown: Storage = {
   refuses (location) {
-    return location.endsWith(EXTENSION) ? undefined : `does not end in ${EXTENSION} — format md keeps each entry in a ${EXTENSION} file`
+    if (!location.endsWith(EXTENSION)) return `does not end in ${EXTENSION} — format md keeps each entry in a ${EXTENSION} file`
+    // A root, a drive or a .. would climb out of the folder; on Windows \ separates as / does.
+    if (/^([/\\]|[A-Za-z]:)/.test(location) || location.split(/[/\\]/).includes('..')) {
+      return 'leads out of the folder of minter.yaml — format md keeps each entry in that folder or below'
+    }
+    return undefined
   },
 
   holds (path) {

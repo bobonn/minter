@@ -66,8 +66,11 @@ export function createEntry (deps: Deps, config: Config, request: NewEntry): Cre
 
   const text = store.render(fields, given)
 
-  // A location is read from where the config sits, so `../` and absolute paths reach outside it.
-  const path = resolve(config.root, expand(location, sources, params))
+  // Filled in, a location can say what its template did not: ${now:[..]} is a .. of its own.
+  const filled = expand(location, sources, params)
+  const refusedFilled = store.refuses(filled)
+  if (refusedFilled) throw new Error(`x-location "${location}" of ${request.entity}, filled in as "${filled}", ${refusedFilled}`)
+  const path = resolve(config.root, filled)
   // A link is refused even when it leads nowhere: writing would create the file it points to.
   const target = deps.fs.link(path)
   if (target !== undefined) {

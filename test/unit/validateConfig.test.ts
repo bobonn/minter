@@ -223,6 +223,12 @@ schema:
     ])
   })
 
+  it('names a location that leads out of the folder of minter.yaml', () => {
+    assert.deepEqual(check(sound.replace('x-location: "log/\${now:YYYYMMDD}.md"', 'x-location: "../notes/\${uuid}.md"')), [
+      'schema.log.x-location: "../notes/${uuid}.md" leads out of the folder of minter.yaml — format md keeps each entry in that folder or below'
+    ])
+  })
+
   it('allows only one body field', () => {
     const problems = check(`
 format: md

@@ -205,7 +205,7 @@ describe('names every object has, such as toString', () => {
 
 describe('markdown locations', () => {
   it('keeps an entry at a location that ends in .md', () => {
-    for (const location of ['notes/${id}.md', '../shared/${uuid}.md', '/srv/notes/${now:YYYY}.md']) {
+    for (const location of ['notes/${id}.md', 'notes/${now:YYYY}/${uuid}.md', 'a.md']) {
       assert.equal(markdown.refuses(location), undefined, location)
     }
   })
@@ -214,6 +214,13 @@ describe('markdown locations', () => {
     assert.equal(markdown.holds('/project/notes/a.md'), true)
     for (const path of ['/project/notes/a.txt', '/project/notes/a.MD', '/project/notes/md', '/project/notes/a.md.bak']) {
       assert.equal(markdown.holds(path), false, path)
+    }
+  })
+
+  it('refuses a location that leads out of the folder of minter.yaml', () => {
+    for (const location of ['../shared/${uuid}.md', '/srv/notes/${id}.md', 'notes/../../x.md', 'notes/../x.md',
+      '..\\x.md', '\\\\server\\x.md', 'C:/notes/x.md', 'c:x.md']) {
+      assert.equal(markdown.refuses(location), 'leads out of the folder of minter.yaml — format md keeps each entry in that folder or below', location)
     }
   })
 
