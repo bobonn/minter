@@ -60,12 +60,18 @@ copied there by `scripts/build.ts` and resolved through `src/adapters/node.ts`;
 `test/e2e/package.test.ts` installs the tarball and catches one left behind. A path relative to the
 working directory breaks as soon as someone runs the command from elsewhere.
 
-The plugin installs minter at its own version, so `plugin/.claude-plugin/plugin.json` holds the
-package version and `plugin/skills/minter/SKILL.md` is a copy of `skill/SKILL.md`. After changing
-the skill, run `node scripts/syncPlugin.ts`; npm runs it as the `version` script, so a release
-carries both. `test/e2e/plugin.test.ts` fails when they drift apart. The hook scripts are plain
-JavaScript with no dependencies: they run before minter is installed, under whatever Node the
-user has.
+## The plugin
+
+`plugin/` is a Claude Code plugin: hooks that install minter and run it while Claude edits a minter
+folder.
+
+- **Change the skill in `skill/SKILL.md` only**, then run `node scripts/syncPlugin.ts` to copy it
+  into the plugin. Never edit `plugin/skills/` by hand, nor the plugin's version: a release sets it.
+- **Keep the hooks silent outside a minter folder.** They run in every session of everyone who
+  installs the plugin.
+- **Write the hook scripts in plain JavaScript, with no dependencies.** They run before minter is
+  installed.
+- **Test a hook in `test/e2e/plugin.test.ts`**, with a fake npm: the tests never reach the network.
 
 ## Merging
 
