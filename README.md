@@ -193,8 +193,6 @@ A default on the `x-content` field is the outline of every new entry; text you p
   is filled by `minter new task --project home --id fix-tap`. Its value is one name: no `/` or `\`,
   and not `.` or `..`.
 
-A location may lead out of the folder: `../shared/notes/${uuid}.md` or `/srv/notes/${uuid}.md`.
-
 `minter validate` checks the files whose paths fit a location. The other `.md` files in an entity's
 folder, such as `quotes/my-quote.md` for `quotes/${uuid}.md`, it lists as not checked.
 
