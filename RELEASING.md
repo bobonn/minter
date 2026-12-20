@@ -18,6 +18,7 @@ Versions follow [semver](https://semver.org): `MAJOR.MINOR.PATCH`.
    - `gh workflow run release.yml --ref master -f bump=patch`, or `-f version=1.0.0`;
    - `gh api -X POST repos/bobonn/minter/actions/workflows/release.yml/dispatches -f ref=master -f 'inputs[bump]=patch'`,
      or `-f 'inputs[version]=1.0.0'`.
-3. Wait for the run to finish green: the **Actions** tab, `gh run list --workflow release.yml`, or
+3. Approve the publish: on the run's page, **Review deployments** → `npm` → **Approve and deploy**.
+4. Wait for the run to finish green: the **Actions** tab, `gh run list --workflow release.yml`, or
    `gh api 'repos/bobonn/minter/actions/workflows/release.yml/runs?per_page=1'`.
-4. Pull `master`: the run adds a `Release x.y.z` commit to it.
+5. Pull `master`: the run adds a `Release x.y.z` commit to it.
