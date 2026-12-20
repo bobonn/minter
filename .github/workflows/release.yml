@@ -57,6 +57,7 @@ jobs:
         uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 24
+          package-manager-cache: false
       - if: inputs.version != ''
         env:
           VERSION: ${{ inputs.version }}
@@ -81,6 +82,8 @@ jobs:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 24
+          # A cache another run wrote has no place in a job that can push or publish.
+          package-manager-cache: false
       - id: bump
         env:
           BUMP: ${{ inputs.bump }}
@@ -120,6 +123,8 @@ jobs:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 24
+          # A cache another run wrote has no place in a job that can push or publish.
+          package-manager-cache: false
           registry-url: https://registry.npmjs.org
       # Trusted publishing needs npm 11.5.1 or later; pinned, since this job can publish.
       - run: npm install --global npm@11.19.1

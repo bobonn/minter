@@ -22,4 +22,10 @@ describe('workflows', () => {
       for (const uses of remote) assert.match(uses!, /^[\w.-]+\/[\w.-]+@[0-9a-f]{40}$/)
     })
   }
+
+  it('restores no cache in the release, where a job can push and publish', () => {
+    const nodes = steps(read('release.yml')).filter((step) => step.uses?.startsWith('actions/setup-node@'))
+    assert.ok(nodes.length > 0)
+    for (const step of nodes) assert.equal(step.with?.['package-manager-cache'], false)
+  })
 })
