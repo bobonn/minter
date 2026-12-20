@@ -235,7 +235,7 @@ location's folder that fit no location are listed and not checked.
 
     const [name] = positionals
     const loaded = config()
-    const { checked, problems, strays } = validateEntries(deps, loaded, name)
+    const { checked, problems, strays, unreadable } = validateEntries(deps, loaded, name)
 
     if (values.json) {
       const text = JSON.stringify({ checked, problems, strays }, null, 2)
@@ -249,10 +249,11 @@ location's folder that fit no location are listed and not checked.
       const where = (name ? [name] : entities(loaded)).join(', ')
       return ok(`${where}: ${plural(checked, 'entry', 'entries')}, all valid`, ...unchecked)
     }
-    const files = new Set(problems.map(({ path }) => path)).size
+    const files = new Set(problems.map(({ path }) => path).filter((path) => !unreadable.includes(path))).size
+    const folders = unreadable.length ? ` and in ${plural(unreadable.length, 'folder', 'folders')} it could not read` : ''
     return fail(
       ...problems.map(({ path, problem }) => `${shown(deps, path)}: ${problem}`),
-      `\n${plural(problems.length, 'problem', 'problems')} in ${files} of ${plural(checked, 'entry', 'entries')}`,
+      `\n${plural(problems.length, 'problem', 'problems')} in ${files} of ${plural(checked, 'entry', 'entries')}${folders}`,
       ...unchecked
     )
   }

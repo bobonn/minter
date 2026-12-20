@@ -56,23 +56,23 @@ describe('entryPaths', () => {
   const loaded = loadConfig(deps)
 
   it('takes the files the location would have written', () => {
-    assert.deepEqual(entryPaths(deps, loaded, 'log'), [
+    assert.deepEqual(entryPaths(deps, loaded, 'log').files, [
       '/project/log/20260928T173045123Z.md',
       '/project/log/20260928T173045124Z.md'
     ])
   })
 
   it('ignores a file whose name the location could not produce', () => {
-    assert.ok(!entryPaths(deps, loaded, 'log').includes('/project/log/notes.md'))
+    assert.ok(!entryPaths(deps, loaded, 'log').files.includes('/project/log/notes.md'))
   })
 
   it('ignores README and templates, because the location could not have named them', () => {
-    const found = entryPaths(deps, loaded, 'log')
+    const found = entryPaths(deps, loaded, 'log').files
     assert.ok(!found.some((path) => path.endsWith('README.md') || path.includes('_template')))
   })
 
   it('walks into nested locations', () => {
-    assert.deepEqual(entryPaths(deps, loaded, 'task'), ['/project/groups/first/items/second/README.md'])
+    assert.deepEqual(entryPaths(deps, loaded, 'task').files, ['/project/groups/first/items/second/README.md'])
   })
 
   it('finds entries a location points to outside the config directory', () => {
@@ -82,12 +82,12 @@ describe('entryPaths', () => {
       '/project/minter.yaml': outside,
       '/vault/log/20260928T173045123Z.md': entry('draft')
     })
-    assert.deepEqual(entryPaths(deps, loadConfig(deps), 'log'), ['/vault/log/20260928T173045123Z.md'])
+    assert.deepEqual(entryPaths(deps, loadConfig(deps), 'log').files, ['/vault/log/20260928T173045123Z.md'])
   })
 
   it('is empty when the location does not exist yet', () => {
     const bare = testDeps({ '/project/minter.yaml': config })
-    assert.deepEqual(entryPaths(bare, loadConfig(bare), 'log'), [])
+    assert.deepEqual(entryPaths(bare, loadConfig(bare), 'log').files, [])
   })
 })
 
@@ -184,6 +184,22 @@ describe('validateEntries', () => {
       "/project/log/20260928T173045123Z.md: cannot read: EACCES: permission denied, open '/project/log/20260928T173045123Z.md'",
       '/project/log/20260928T173045125Z.md: "kind": not one of draft | final'
     ])
+  })
+
+  it('reports a folder the disk refuses to list, and checks the rest', () => {
+    const deps = testDeps({ ...files, '/project/log/locked/x.txt': '', '/project/log/20260928T173045126Z.md': entry('unlisted') })
+    const list = deps.fs.list
+    deps.fs.list = (dir) => {
+      if (dir === '/project/log/locked') throw new Error(`EACCES: permission denied, scandir '${dir}'`)
+      return list(dir)
+    }
+    const report = validateEntries(deps, loadConfig(deps), 'log')
+    assert.equal(report.checked, 3)
+    assert.deepEqual(report.problems.map(({ path, problem }) => `${path}: ${problem}`), [
+      '/project/log/20260928T173045126Z.md: "kind": not one of draft | final',
+      "/project/log/locked: cannot read the folder: EACCES: permission denied, scandir '/project/log/locked'"
+    ])
+    assert.deepEqual(report.unreadable, ['/project/log/locked'])
   })
 
   it('finds in a file saved on Windows what it finds in one saved with \\n', () => {
@@ -298,7 +314,7 @@ describe('folders behind a link', () => {
       '/project/groups/first/items/second/loop': '/project/groups',
       '/project/groups/again': '/project/groups/first'
     })
-    assert.deepEqual(entryPaths(deps, loadConfig(deps), 'task'), ['/project/groups/first/items/second/README.md'])
-    assert.deepEqual(validateEntries(deps, loadConfig(deps), 'task'), { checked: 1, problems: [], strays: [] })
+    assert.deepEqual(entryPaths(deps, loadConfig(deps), 'task').files, ['/project/groups/first/items/second/README.md'])
+    assert.deepEqual(validateEntries(deps, loadConfig(deps), 'task'), { checked: 1, problems: [], strays: [], unreadable: [] })
   })
 })

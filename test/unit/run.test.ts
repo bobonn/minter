@@ -803,6 +803,28 @@ describe('minter validate', () => {
     assert.deepEqual(result.err, ['/vault/log/20260928T173045123Z.md: "kind": not one of draft | final', '\n1 problem in 1 of 1 entry'])
   })
 
+  it('counts a folder it could not read apart from the entries, in text and in JSON', async () => {
+    const context = deps('', { '/project/log/20260928T173045123Z.md': '---\nkind: draft\n---\n', '/project/log/locked/x.txt': '' })
+    const list = context.fs.list
+    context.fs.list = (dir) => {
+      if (dir === '/project/log/locked') throw new Error(`EACCES: permission denied, scandir '${dir}'`)
+      return list(dir)
+    }
+    const text = await run(['validate'], context)
+    assert.equal(text.code, 1)
+    assert.deepEqual(text.err, [
+      "log/locked: cannot read the folder: EACCES: permission denied, scandir '/project/log/locked'",
+      '\n1 problem in 0 of 1 entry and in 1 folder it could not read'
+    ])
+    const json = await run(['validate', '--json'], context)
+    assert.equal(json.code, 1)
+    assert.deepEqual(JSON.parse(json.out.join('')), {
+      checked: 1,
+      problems: [{ entity: 'log', path: '/project/log/locked', problem: "cannot read the folder: EACCES: permission denied, scandir '/project/log/locked'" }],
+      strays: []
+    })
+  })
+
   it('checks one entity when named', async () => {
     const context = deps('', { '/project/log/20260928T173045123Z.md': '---\nkind: draft\n---\n' })
     const result = await run(['validate', 'log'], context)
