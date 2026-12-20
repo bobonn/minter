@@ -1,8 +1,12 @@
 // PostToolUse: after a change in a minter folder, runs `minter validate` and hands Claude the problems.
+import { homedir } from 'node:os'
 import { dirname, resolve } from 'node:path'
 import { bin, ensureMinter, findRoot, inside, isConfig, knownRoots, problems, readInput, version } from './lib.mjs'
 
 const input = await readInput()
+
+/** The markdown files and minter configs a shell command names. */
+const PATHS = /([~.]?[\w./-]*\/[^\s'"`;|&<>()]*\.(?:md|ya?ml))/g
 
 /** The minter folders this call may have changed, and whether it changed a minter.yaml. */
 function touched () {
@@ -10,9 +14,9 @@ function touched () {
   if (tool === 'Bash') {
     const command = String(input.tool_input?.command ?? '')
     const cwd = input.cwd ?? process.cwd()
-    return knownRoots(cwd)
-      .filter((root) => command.includes(root) || (inside(root, resolve(cwd, 'x')) && /\.md\b|minter\.ya?ml|minter\s/.test(command)))
-      .map((root) => ({ root, schema: /minter\.ya?ml/.test(command) }))
+    const named = [...command.matchAll(PATHS)].map((match) => findRoot(dirname(resolve(cwd, match[1].replace(/^~(?=\/)/, homedir())))))
+    const known = knownRoots(cwd).filter((root) => command.includes(root) || (inside(root, resolve(cwd, 'x')) && /\.md\b|minter\.ya?ml|minter\s/.test(command)))
+    return [...new Set([...named, ...known])].filter((root) => root !== null).map((root) => ({ root, schema: /minter\.ya?ml/.test(command) }))
   }
   const path = input.tool_input?.file_path
   if (typeof path !== 'string' || !(path.endsWith('.md') || isConfig(path))) return []
