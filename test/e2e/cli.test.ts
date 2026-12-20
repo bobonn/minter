@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { after, before, describe, it } from 'node:test'
@@ -296,7 +296,8 @@ describe('minter, end to end', () => {
   })
 
   it('reads no entry and no config that is not a regular file, such as a link to /dev/zero', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'minter-device-'))
+    // The real path: on macOS the temporary folder is reached through a link, and minter names files by the real one.
+    const root = realpathSync(mkdtempSync(join(tmpdir(), 'minter-device-')))
     // Before the check, reading /dev/zero ate gigabytes and never ended: the timeout fails the test instead.
     const run = (args: string[]): Promise<Run> => exec(BIN, args, { env: ENV, cwd: root, timeout: 5000 })
       .then(({ stdout, stderr }) => ({ stdout, stderr, code: 0 }))
