@@ -313,7 +313,6 @@ folder valid while Claude works in it. Add this repository as a marketplace and 
 ```
 
 On claude.ai: **Customize → Plugins → Add → Add marketplace**, `bobonn/minter`, then turn `minter` on.
-A plugin turned on for your account reaches Claude Code in the terminal and in cloud sessions.
 
 The plugin's version is the version of minter it installs. It:
 
