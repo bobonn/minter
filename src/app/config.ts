@@ -50,7 +50,7 @@ export function loadConfig (deps: Deps): Config {
   const file = configPath(deps)
   let parsed: { format?: string, schema?: Record<string, EntitySchema> }
   try {
-    parsed = parse(deps.fs.read(file))
+    parsed = parse(deps.fs.read(file), { logLevel: 'error' })
   } catch (error) {
     const reason = (error as Error).message.split('\n')[0]?.replace(/:$/, '')
     throw new Error(`${file} does not parse: ${reason}`)

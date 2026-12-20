@@ -36,7 +36,8 @@ function frontmatter (fields: Field[], given: Given): string {
 function readFrontmatter (yaml: string): Record<string, unknown> {
   let parsed: unknown
   try {
-    parsed = parseYaml(yaml)
+    // What YAML only warns about it would print to stderr itself, the line of the file included.
+    parsed = parseYaml(yaml, { logLevel: 'error' })
   } catch (error) {
     const what = (error as Error).message.split('\n')[0]!.replace(/ at line \d+, column \d+:?$/, '')
     const place = error instanceof YAMLParseError ? error.linePos?.[0] : undefined

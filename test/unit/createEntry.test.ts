@@ -4,6 +4,7 @@ import { loadConfig } from '../../src/app/config.ts'
 import { createEntry } from '../../src/app/createEntry.ts'
 import type { Given } from '../../src/domain/types.ts'
 import { testDeps } from '../helpers/memory.ts'
+import { warned } from '../helpers/warned.ts'
 
 const config = `
 format: md
@@ -352,6 +353,13 @@ describe('loadConfig', () => {
     assert.deepEqual(Object.keys(config.schema), ['log', 'person'])
     assert.equal(config.root, '/project')
     assert.equal(config.file, '/project/minter.yaml')
+  })
+
+  it('reads what YAML only warns about, such as a directive it does not know or an unknown tag, and prints nothing', () => {
+    const deps = testDeps({ '/project/minter.yaml': `%YAML 1.3\n---\n${config.replace('format: md', 'format: !foo md')}` })
+    let format: string | undefined
+    assert.deepEqual(warned(() => { format = loadConfig(deps).format }), [])
+    assert.equal(format, 'md')
   })
 
   it('takes the config named on the command line first', () => {

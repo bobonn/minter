@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { formats, markdown, storage } from '../../src/domain/document.ts'
 import type { Field } from '../../src/domain/types.ts'
+import { warned } from '../helpers/warned.ts'
 
 const fields: Field[] = [
   { name: 'kind', description: '' },
@@ -121,6 +122,26 @@ describe('markdown parse of frontmatter that does not read', () => {
       message: 'front matter is text, not keys with values'
     })
   })
+})
+
+describe('markdown parse of what YAML only warns about', () => {
+  const cases: Array<[string, string, Record<string, unknown>]> = [
+    ['an unknown tag', 'title: !foo hello', { title: 'hello' }],
+    ['a tag that does not fit', 'title: !!map hello', { title: 'hello' }],
+    ['an anchor ending in :', 'a: &x: 1', { a: 1 }],
+    ['a key that is a list', '[a, b]: x', { '[ a, b ]': 'x' }],
+    ['escape codes beside a tag', 'title: !foo\u001b[2J hello', {}]
+  ]
+  for (const [what, line, fields] of cases) {
+    it(`reads ${what} and prints nothing`, () => {
+      let parsed: { fields: Record<string, unknown> } | undefined
+      const printed = warned(() => {
+        try { parsed = markdown.parse(`---\n${line}\n---\n`) } catch { /* only the printing is checked here */ }
+      })
+      assert.deepEqual(printed, [])
+      if (Object.keys(fields).length) assert.deepEqual(parsed?.fields, fields)
+    })
+  }
 })
 
 describe('markdown round trip', () => {
