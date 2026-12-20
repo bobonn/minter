@@ -1,8 +1,9 @@
 import { dirname, resolve } from 'node:path'
 import { storage } from '../domain/document.ts'
-import { fieldsOf, locationOf } from '../domain/schema.ts'
-import { expand } from '../domain/template.ts'
-import type { Config, Given } from '../domain/types.ts'
+import { Problems } from '../domain/problems.ts'
+import { converted, fieldsOf, locationOf, withoutEmpty } from '../domain/schema.ts'
+import { applyDefaults, expand, finest, notOneName, placeholders } from '../domain/template.ts'
+import type { Config, Field, Given } from '../domain/types.ts'
 import { validator } from '../domain/validation.ts'
 import { entity } from './config.ts'
 import type { Deps } from './ports.ts'
@@ -11,6 +12,8 @@ import { sourcesFor } from './sources.ts'
 export interface Created {
   path: string
   text: string
+  /** The fields as written, each value as its field's type; one that is not text and holds none is left out. */
+  fields: Given
 }
 
 export interface NewEntry {
@@ -20,8 +23,24 @@ export interface NewEntry {
   dryRun?: boolean
 }
 
-/** A generated name can collide; re-expanding gives the next millisecond, or a fresh uuid. */
-const generated = (location: string): boolean => /\$\{(now|uuid)\b/.test(location)
+/** Every field of the entity, those the caller left out empty: a list as an empty list. */
+const complete = (fields: Field[], given: Given): Given =>
+  ({ ...Object.fromEntries(fields.map((field) => [field.name, field.type === 'array' ? [] : ''])), ...given })
+
+/**
+ * Why the name of a new entry is taken, and, when the time makes it, how to have more: a location
+ * names one entry a unit of its time, for each value of the options in it.
+ */
+function taken (path: string, location: string, params: string[]): string {
+  const unit = finest(location)
+  if (!unit || /\$\{uuid\b/.test(location)) return `${path} already exists`
+  const options = params.map((name) => `--${name}`).join(' and ')
+  const each = params.length ? ` for each ${options}` : ''
+  const other = params.length ? `pass ${params.length === 1 ? 'another' : 'other'} ${options}, or ` : ''
+  const add = unit === 'millisecond' ? 'add ${uuid}' : 'add a finer time or ${uuid}'
+  return `${path} already exists — x-location "${location}" names one entry ${unit === 'hour' ? 'an' : 'a'} ${unit}${each}: ` +
+    `${other}${add} to it to have more`
+}
 
 /**
  * Create one entry: check it against the schema, render it through the configured storage, write
@@ -29,24 +48,35 @@ const generated = (location: string): boolean => /\$\{(now|uuid)\b/.test(locatio
  */
 export function createEntry (deps: Deps, config: Config, request: NewEntry): Created {
   const schema = entity(config, request.entity)
-  const problems = validator().entry(schema, request.given)
-  if (problems.length) throw new Error(problems.join('\n  '))
+  const params = request.params ?? {}
+  for (const [name, value] of Object.entries(params)) {
+    const problem = notOneName(name, value)
+    if (problem) throw new Error(problem)
+  }
+  const fields = fieldsOf(schema)
+  const sources = sourcesFor(deps)
+  const about = `the entry does not match the schema of ${request.entity}`
+  const { given, wrong, fields: apart } = converted(fields, applyDefaults(fields, complete(fields, request.given), sources))
+  const problems = [...wrong, ...validator().entry(schema, given, apart)]
+  if (problems.length) throw new Problems(about, problems)
 
   const store = storage(config.format)
-  const text = store.render(fieldsOf(schema), request.given)
+  const text = store.render(fields, given)
 
-  const sources = sourcesFor(deps)
   const location = locationOf(schema, request.entity)
   // A location is read from where the config sits, so `../` and absolute paths reach outside it.
-  let path = resolve(config.root, expand(location, sources, request.params ?? {}))
-  for (let tries = 0; deps.fs.exists(path) && generated(location) && tries < 1000; tries++) {
-    path = resolve(config.root, expand(location, sources, request.params ?? {}))
+  const path = resolve(config.root, expand(location, sources, params))
+  // A link is refused even when it leads nowhere: writing would create the file it points to.
+  const target = deps.fs.link(path)
+  if (target !== undefined) {
+    throw new Error(`${path} is a link to ${target} — minter writes a file of its own, not through a link: ` +
+      'remove the link, or give the entry another name')
   }
-  if (deps.fs.exists(path)) throw new Error(`${path} already exists`)
+  if (deps.fs.exists(path)) throw new Error(taken(path, location, placeholders(location, sources)))
 
   if (!request.dryRun) {
     deps.fs.mkdir(dirname(path))
     deps.fs.write(path, text)
   }
-  return { path, text }
+  return { path, text, fields: withoutEmpty(fields, given) }
 }

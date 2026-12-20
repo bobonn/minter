@@ -1,26 +1,43 @@
 import { formats } from '../domain/document.ts'
-import { expand } from '../domain/template.ts'
-import type { Config, EntitySchema } from '../domain/types.ts'
+import { undeclared, wrongDefault } from '../domain/schema.ts'
+import { expand, unmarked } from '../domain/template.ts'
+import type { Config, ConfigProblem, EntitySchema } from '../domain/types.ts'
 import { validator } from '../domain/validation.ts'
 import type { Deps } from './ports.ts'
 import { sourcesFor } from './sources.ts'
 
-const problem = (where: string, what: string): string => `${where}: ${what}`
+const problem = (at: string, what: string): ConfigProblem => ({ at, problem: what })
 
 /** What the metaschema cannot state: rules about our own annotations. */
-function annotations (deps: Deps, config: Config, name: string, schema: EntitySchema): string[] {
-  const found = validator().schema(schema).map((line) => problem(`schema.${name}`, line))
+function annotations (deps: Deps, config: Config, name: string, schema: EntitySchema): ConfigProblem[] {
+  const found = [...validator().schema(schema), ...undeclared(schema)]
+    .map((one) => problem(['schema', name, one.at].filter(Boolean).join('.'), one.problem))
   const sources = sourcesFor(deps)
   const bodies: string[] = []
+  for (const word of unmarked(schema['x-location'] ?? '')) {
+    found.push(problem(`schema.${name}.x-location`, `{${word}} is not a placeholder — write \${${word}}`))
+  }
 
   for (const [field, rule] of Object.entries(schema.properties ?? {})) {
     const at = `schema.${name}.properties.${field}`
     if (rule['x-content']) bodies.push(field)
     if (rule.default === undefined) continue
+    const wrong = wrongDefault(rule, rule.default)
+    if (wrong) {
+      found.push(problem(`${at}.default`, wrong))
+      continue
+    }
+    // A list keeps each item to the values its items may take; one value keeps to its own.
+    const items = Array.isArray(rule.default) ? rule.default : [rule.default]
+    const allowed = Array.isArray(rule.default) ? rule.items?.enum : rule.enum
     try {
-      const value = expand(rule.default, sources)
-      if (rule.enum && !rule.enum.includes(value) && value === rule.default) {
-        found.push(problem(`${at}.default`, `"${value}" is not one of ${rule.enum.join(' | ')}`))
+      for (const item of items) {
+        const value = typeof item === 'string' ? expand(item, sources) : item
+        // One with a template is checked only for the template: what it expands to changes.
+        if (allowed && !allowed.includes(value) && value === item) {
+          found.push(problem(`${at}.default`, `"${value}" is not one of ${allowed.join(' | ')}`))
+          break
+        }
       }
     } catch (error) {
       found.push(problem(`${at}.default`, (error as Error).message))
@@ -30,8 +47,8 @@ function annotations (deps: Deps, config: Config, name: string, schema: EntitySc
   return found
 }
 
-/** Every problem in the config: its shape by the metaschema, the rest by us. */
-export function validateConfig (deps: Deps, config: Config): string[] {
+/** Every problem in the config, each where it is: its shape by the metaschema, the rest by us. */
+export function validateConfig (deps: Deps, config: Config): ConfigProblem[] {
   const metaschema = JSON.parse(deps.fs.read(deps.metaschema)) as object
   const found = validator().config(metaschema, { format: config.format, schema: config.schema })
 

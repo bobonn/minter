@@ -1,4 +1,5 @@
-import type { Field, Given } from './types.ts'
+import type { Field, Given, Scalar } from './types.ts'
+import { own } from './own.ts'
 
 const TEMPLATE = /\$\{(\w+)(?::([^}]*))?\}/g
 
@@ -48,10 +49,44 @@ export function pattern (value: string): RegExp {
   return new RegExp(`^${out}$`)
 }
 
+/**
+ * Why a value cannot fill a placeholder of a location, or nothing when it can. A placeholder names
+ * one file or directory, as `pattern` reads it back: a "/" or "\\" would reach into another
+ * directory, "." or ".." would climb out of this one, and a control character makes a name that
+ * nobody can read or type.
+ */
+export function notOneName (name: string, value: string): string | undefined {
+  if (!/[/\\\u0000-\u001f\u007f-\u009f]/.test(value) && value !== '.' && value !== '..') return undefined
+  return `"${name}" is used in the file path and cannot contain "/", "\\" or control characters, or be "." or ".." — got "${value}"`
+}
+
+/** Units of time a `${now}` can name, finest first, each with the token that names it. */
+const UNITS = [
+  ['millisecond', /SSS/], ['second', /ss/], ['minute', /mm/], ['hour', /HH/], ['day', /DD|dd/], ['month', /MM/], ['year', /YYYY/]
+] as const
+
+export type Unit = (typeof UNITS)[number][0]
+
+/**
+ * The finest unit of time the `${now}` in a value names: a location with `${now:YYYY-MM-DD}` names
+ * one entry a day. Nothing when there is no `${now}`, or one that names no unit.
+ */
+export function finest (value: string): Unit | undefined {
+  const formats = [...value.matchAll(TEMPLATE)]
+    .filter(([, name]) => name === 'now')
+    // Without a format, the time is written to the second; text in [brackets] names no unit.
+    .map(([, , format]) => format === undefined ? 'ss' : format.replace(/\[[^\]]*\]/g, ''))
+  return UNITS.find(([, token]) => formats.some((format) => token.test(format)))?.[0]
+}
+
+/** Names in braces without the `$` of a placeholder: `{slug}` where `${slug}` was meant. */
+export const unmarked = (value: string): string[] =>
+  [...value.matchAll(/(?<!\$)\{(\w+)\}/g)].map(([, name]) => name as string)
+
 /** Names in `${...}` that no source answers: those are filled by the caller. */
 export function placeholders (value: string, sources: Sources): string[] {
   const found = [...value.matchAll(TEMPLATE)].map(([, name]) => name as string)
-  return [...new Set(found.filter((name) => !sources[name]))]
+  return [...new Set(found.filter((name) => !own(sources, name)))]
 }
 
 /**
@@ -60,18 +95,22 @@ export function placeholders (value: string, sources: Sources): string[] {
  */
 export function expand (value: string, sources: Sources, params: Record<string, string> = {}): string {
   return value.replace(TEMPLATE, (whole, name: string, argument?: string) => {
-    const source = sources[name]
+    const source = own(sources, name)
     if (source) return source(argument)
-    const passed = params[name]
+    const passed = own(params, name)
     if (passed) return passed
     throw new Error(`unknown template "${whole}" — have ${Object.keys(sources).join(', ')}`)
   })
 }
 
-/** Fill what the caller left empty with the declared defaults. */
+/** Fill what the caller left empty, a list too, with the declared defaults, templates in text expanded. */
 export function applyDefaults (fields: Field[], given: Given, sources: Sources): Given {
+  const expanded = (value: Scalar): Scalar => typeof value === 'string' ? expand(value, sources) : value
   for (const field of fields) {
-    if (!given[field.name] && field.default) given[field.name] = expand(field.default, sources)
+    const value = own(given, field.name)
+    const unset = value === undefined || value === '' || (Array.isArray(value) && value.length === 0)
+    if (!unset || field.default === undefined) continue
+    given[field.name] = Array.isArray(field.default) ? field.default.map(expanded) : expanded(field.default)
   }
   return given
 }

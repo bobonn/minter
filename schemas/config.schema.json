@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "mint/config.schema.json",
-  "title": "mint config",
+  "$id": "minter/config.schema.json",
+  "title": "minter config",
   "description": "Storage format and one JSON Schema per entity the CLI can create and validate.",
   "type": "object",
   "required": [
@@ -37,7 +37,7 @@
       "properties": {
         "x-location": {
           "type": "string",
-          "description": "Path of an entry, relative to the project root, and the only thing that names it. ${now:<format>} and ${uuid} fill themselves; any other ${name} stands for one path segment and becomes a required option of `mint new`.",
+          "description": "Path of an entry, relative to the project root, and the only thing that names it. ${now:<format>} and ${uuid} fill themselves; any other ${name} stands for one path segment and becomes a required option of `minter new`.",
           "minLength": 1
         },
         "type": {
@@ -52,6 +52,7 @@
           }
         },
         "required": {
+          "description": "Fields that must be filled in. A field not listed may stay empty; its rules check only a value that is there.",
           "type": "array",
           "items": {
             "type": "string"
@@ -59,7 +60,7 @@
         },
         "description": {
           "type": "string",
-          "description": "What this entity is and what belongs in it, printed by `mint help <entity>`. This is where an entity explains itself, in place of a README beside it.",
+          "description": "What this entity is and what belongs in it, printed by `minter help <entity>`. This is where an entity explains itself, in place of a README beside it.",
           "minLength": 1
         },
         "title": {
@@ -92,8 +93,20 @@
           "description": "This field is the body of the document rather than frontmatter; at most one per entity."
         },
         "default": {
-          "type": "string",
-          "description": "Filled in when the caller leaves the field empty. May hold a ${now} template, or several lines as a YAML block."
+          "type": [
+            "string",
+            "number",
+            "boolean",
+            "array"
+          ],
+          "items": {
+            "type": [
+              "string",
+              "number",
+              "boolean"
+            ]
+          },
+          "description": "Filled in when the caller leaves the field empty: text, a number or a boolean, of the field's own type; for a list, a list of those. Text may hold a ${now} template, or several lines as a YAML block."
         }
       }
     }

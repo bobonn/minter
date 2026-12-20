@@ -11,8 +11,9 @@
     "skipLibCheck": true
   },
   "include": [
-    "mint.ts",
+    "minter.ts",
     "src/**/*.ts",
-    "test/**/*.ts"
+    "test/**/*.ts",
+    "scripts/**/*.ts"
   ]
 }

@@ -1,0 +1,48 @@
+format: md
+schema:
+  book:
+    description: a book in the reading log
+    x-location: "books/${slug}.md"
+    type: object
+    additionalProperties: false
+    required: [title, author]
+    properties:
+      title:
+        type: string
+        description: the title of the book
+      author:
+        type: string
+        description: who wrote the book
+      status:
+        type: string
+        description: where the reading stands
+        enum: [want, reading, finished]
+        default: want
+      rating:
+        type: integer
+        description: how good it was, from 1 to 5
+        minimum: 1
+        maximum: 5
+      finished_on:
+        type: string
+        description: the day the book was finished
+        format: date
+      tags:
+        type: array
+        description: labels to find the book by
+        items: { type: string }
+      notes:
+        type: string
+        description: free notes on the book
+        x-content: true
+        default: |
+          ## Quotes
+
+          ## Thoughts
+    allOf:
+      - if:
+          required: [status]
+          properties:
+            status: { enum: [finished] }
+        then:
+          required: [finished_on]

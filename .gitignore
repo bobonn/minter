@@ -1,2 +1,12 @@
 node_modules/
 .DS_Store
+dist/
+*.tgz
+.env*
+.npmrc
+*.log
+coverage/
+.idea/
+.vscode/
+.eval/
+skill/evals/results/

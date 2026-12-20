@@ -1,34 +1,53 @@
 {
-  "name": "mint-cli",
+  "name": "@bobonn/minter",
   "version": "0.1.0",
-  "private": true,
+  "description": "Create and validate entries from a JSON Schema.",
+  "license": "MIT",
   "type": "module",
   "bin": {
-    "mint": "./mint.ts"
+    "minter": "dist/minter.js"
   },
+  "files": [
+    "dist",
+    "README.md"
+  ],
   "engines": {
     "node": ">=22.18"
   },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bobonn/minter.git"
+  },
+  "homepage": "https://github.com/bobonn/minter#readme",
+  "bugs": {
+    "url": "https://github.com/bobonn/minter/issues"
+  },
+  "keywords": [
+    "cli",
+    "json-schema",
+    "agents",
+    "markdown",
+    "frontmatter"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "dependencies": {
     "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
     "yaml": "^2.8.1"
   },
   "scripts": {
+    "build": "node scripts/build.ts",
+    "prepack": "npm run build",
     "typecheck": "tsc --noEmit",
     "test": "node --disable-warning=ExperimentalWarning --test test/unit/*.test.ts test/e2e/*.test.ts",
     "test:unit": "node --disable-warning=ExperimentalWarning --test test/unit/*.test.ts",
-    "test:e2e": "node --disable-warning=ExperimentalWarning --test test/e2e/*.test.ts"
+    "test:e2e": "node --disable-warning=ExperimentalWarning --test test/e2e/*.test.ts",
+    "eval": "node scripts/eval.ts"
   },
   "devDependencies": {
     "@types/node": "^24.3.0",
     "typescript": "^5.9.2"
-  },
-  "description": "Create and validate entries from a JSON Schema.",
-  "files": [
-    "mint.ts",
-    "src",
-    "schemas",
-    "skill",
-    "README.md"
-  ]
+  }
 }

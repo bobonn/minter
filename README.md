@@ -1,187 +1,309 @@
-# mint
+# minter
 
-Describe an entity once, in a JSON Schema, and get a CLI that mints entries from it and checks the ones already
-there. Options, help text and validation all come from the schema — there is nothing to wire up per entity.
+Keep a folder of markdown files in order. Describe each kind of file once in `minter.yaml`: its
+fields, which of them must be filled in, where a new file goes. `minter` then creates files that
+follow the description and checks the ones already there.
 
-Made for people and agents alike: readable help, `--json` on every command, non-zero exit on bad input.
+```
+$ minter new note --title "Buy milk" "Two litres, the usual one."
+notes/2026-12-19T175745164.md
+
+$ minter validate
+note: 1 entry, all valid
+```
 
 ## Install
 
-```
-npm install && npm link
-```
-
-## For agents
-
-```
-mint skill install                      # into the agent directories already here
-mint skill install --agents claude      # into the ones you name: agents, claude, gemini
-mint skill install --global             # under the home directory instead
-mint skill install --dry-run            # say what would happen
+```sh
+npm install --global @bobonn/minter
 ```
 
-The skill ships with the package as `skill/SKILL.md` and tells an agent how to read a schema and
-work the commands. Installing again writes the newer copy, so the same command is the update; it
-reports `installed`, `updated` or `unchanged` per place.
+Needs Node 22.18 or later.
 
-## Where the config comes from
+## Quick start
 
-Four places, first one that exists wins:
-
-1. `--config <path>` — works with any command.
-2. `$MINT_DIR/mint.yaml` — the project directory.
-3. `./mint.yaml` — the working directory.
-4. `~/.mint/mint.yaml` — the user-wide one.
-
-Nothing else is searched. Each place accepts `mint.yml` too.
-
-Locations are read from the directory the config sits in, and they may leave it: `../vault/log/...`
-goes up, `/srv/notes/...` goes wherever it says. A config in `~/.mint` can therefore lay files out
-across the whole machine.
-
-## Use
-
-```
-mint new note "the body of the entry"
-mint new note --content "the body" --kind draft --tags a --tags b
-cat body.md | mint new note --kind draft
-
-mint new note ... --dry-run     # print the entry instead of writing it
-mint new note ... --json        # {"entity": "note", "path": "...", "fields": {...}}
-
-mint validate                   # check stored entries against the schema
-mint validate note --json       # one entity, machine readable
-
-mint schema note                # the schema itself
-mint schema note --json         # its fields, parsed
-mint schema validate           # check the config
-
-mint help                      # the commands
-mint help log                  # what every field of an entry means
-```
-
-The body of an entry comes from `--content`, the positional argument or stdin, in that order. Fields left
-unset stay empty. Both validators exit 1 when they find something.
-
-## Config
-
-One file at the project root holds everything: the storage format and a JSON Schema per entity.
+Put a `minter.yaml` in an empty folder:
 
 ```yaml
-# yaml-language-server: $schema=path/to/mint/schemas/config.schema.json
-
 format: md
-
 schema:
   note:
-    x-location: "notes/${now:YYYYMMDD[T]HHmmssSSS[Z]}.md"
-    description: what a note is and what belongs in it
-
+    description: a short note
+    x-location: "notes/${now:YYYY-MM-DD[T]HHmmssSSS}.md"
     type: object
-    additionalProperties: false
-    required: [kind, url, content]
-
+    required: [title]
     properties:
-      kind:
+      title:
         type: string
-        description: which kind of note this is
-        enum: [draft, final, scratch]
-        default: scratch
-
-      url:
-        type: string
-        description: where the note came from
-
-      captured:
-        type: string
-        description: when the note was filed
-        default: "${now:YYYY-MM-DD}"
-        minLength: 1
-
+        description: what the note is about
       content:
         type: string
         description: the note itself
-        minLength: 1
         x-content: true
-
-    allOf:
-      - if:
-          required: [kind]
-          properties:
-            kind: { enum: [draft, final] }
-        then:
-          properties:
-            url: { type: string, minLength: 1 }
 ```
 
-Plain JSON Schema, written in YAML, plus two annotations of our own:
+Create a note:
 
-- `x-location` — the path of an entry, relative to the project root, and the only thing that names it.
-  Required.
-- `x-content` — this field is the body of the document rather than frontmatter. At most one per entity, written
-  exactly as given: formatting it is the caller's business.
-
-`description` is required twice over: on the entity, saying what it is for and what belongs in it, and on every
-field. Both are what `mint help <entity>` prints, so an entity explains itself and needs no README beside it.
-
-`x-location` is where naming happens. `${now:<format>}` and `${uuid}` fill themselves, so nothing is asked;
-any other `${name}` stands for one path segment and becomes a required option of `mint new`:
-
-```yaml
-x-location: "notes/${now:YYYYMMDD[T]HHmmssSSS[Z]}.md"  # mint new note "..."
-x-location: "cards/${name}.md"                        # mint new card --name second
-x-location: "groups/${group}/items/${item}/README.md"
-                                                      # mint new item --group first --item second
+```sh
+minter new note --title "Buy milk" "Two litres, the usual one."
 ```
 
-An existing file is never overwritten; a generated name that collides is simply drawn again.
+It writes `notes/2026-12-19T175745164.md`:
 
-A field of `type: array` takes its flag more than once — `--tags a --tags b` — and is written as a YAML
-list.
+```markdown
+---
+title: Buy milk
+---
 
-Two conventions worth knowing:
+Two litres, the usual one.
+```
 
-- **`required` means the key is present, `minLength: 1` means it is filled in.** Listing every field under
-  `required` keeps empty keys in the file, so a gap is visible rather than missing. An `enum` without an empty
-  string has the same effect as `minLength`.
-- **Conditions are ordinary `if`/`then`.** The example above makes `url` mandatory for `draft` and `final`,
-  and the help prints it as `required for draft, final`.
+A note without a title is refused:
 
-`default` may hold a `${now}` template, always UTC, with an optional format: `${now:YYYY-MM-DD}`,
-`${now:HH:mm:ss}`. Tokens are `YYYY MM DD HH mm ss SSS`; text in `[brackets]` stays literal.
+```
+$ minter new note "Just the text"
+minter new: "title": must not be empty
+```
 
-A default spanning several lines is written in place, as a YAML block — that is how an entity gives new entries
-a skeleton:
+See what a note takes, and check every note in the folder:
+
+```sh
+minter help note
+minter validate
+```
+
+## Commands
+
+```sh
+minter new note --title "Call Anna" "About Friday"              # create an entry
+minter new note --title "Call Anna" --content "About Friday"    # the text by its field's option
+echo "About Friday" | minter new note --title "Call Anna" -     # the text from stdin
+minter new note --title "Call Anna" "About Friday" --dry-run    # print the entry, write nothing
+
+minter validate                # check every entry
+minter validate note           # check the notes only
+
+minter schema validate         # check minter.yaml
+minter schema note             # the note as written in minter.yaml
+
+minter help                    # the commands and the kinds of entry
+minter help note               # the fields of a note
+minter help new                # the options of a command
+minter help config             # how to write minter.yaml
+minter --version
+```
+
+- `minter new` writes the fields you leave out empty, and never overwrites a file.
+- A command that refuses something, or finds a problem, exits with 1.
+- `--json` on any command prints one JSON document on stdout, errors included.
+
+## minter.yaml
+
+`minter.yaml` holds `format: md` and, under `schema`, one entity per kind of entry. An entity is a
+JSON Schema written in YAML, with these keys:
+
+- `description` — what the entity is; `minter help` shows it. Every field needs one too.
+- `x-location` — where a new entry goes, relative to `minter.yaml`.
+- `type: object` and `properties` — the fields. Each field is an option of `minter new` and a
+  line of the front matter.
+- `required` — the fields that must be filled in.
+- `additionalProperties: false` — refuse a field that `properties` does not list.
+- `x-content: true` — on the one field that holds the text below the front matter.
+
+`minter schema validate` checks the file. With this line at the top, an editor that reads YAML
+schemas completes the keys and underlines mistakes:
 
 ```yaml
+# yaml-language-server: $schema=https://unpkg.com/@bobonn/minter/dist/schemas/config.schema.json
+```
+
+### Fields
+
+| In `minter.yaml`                             | On the command line                 |
+| -------------------------------------------- | ----------------------------------- |
+| `type: string`                               | `--title "Buy milk"`                |
+| `type: integer`, or `number`                 | `--priority 2`                      |
+| `type: boolean`                              | `--urgent true`, or `false`         |
+| `type: array` with `items: { type: string }` | `--tags home --tags weekend`        |
+| `enum: [todo, doing, done]`                  | `--status doing`, one of the values |
+| `format: date`                               | `--due 2026-12-24`                  |
+
+`format` also takes `time`, `date-time`, `email`, `uri` and the other formats of JSON Schema. The
+other rules of JSON Schema work as well: `minimum`, `maximum`, `minLength`, `maxLength`, `pattern`.
+`minter help <entity>` lists every field with its rules.
+
+### Required fields
+
+A field listed in `required` must be filled in. Any other field may stay empty; its rules check it
+only when it holds a value.
+
+A field can also be required only for some values of another one:
+
+```yaml
+allOf:
+  - if:
+      required: [status]
+      properties:
+        status: { enum: [done] }
+    then:
+      required: [finished]
+```
+
+Here `--finished` must be filled in when `--status` is `done`.
+
+### Defaults
+
+`default` fills a field you leave out:
+
+```yaml
+status:
+  type: string
+  description: where the work stands
+  enum: [todo, doing, done]
+  default: todo
+created:
+  type: string
+  description: the day it was written down
+  default: "${now:YYYY-MM-DD}"
+tags:
+  type: array
+  items: { type: string }
+  description: labels
+  default: [inbox]
 content:
   type: string
-  description: the card itself
+  description: the details
   x-content: true
   default: |
-    # Title
+    ## Steps
 
-    ## Sections
+    ## Notes
 ```
 
-The editor reads it too — the `yaml-language-server` line at the top points at the metaschema, so keys
-are completed and mistakes underlined while typing.
+A default on the `x-content` field is the outline of every new entry; text you pass replaces it.
 
-## Storage
+### Locations
 
-`format` decides how an entry is written. `md` makes a markdown file: schema fields become the frontmatter, the
-`x-content` field becomes the body. Other formats are a matter of adding one module.
+`x-location` may hold:
 
-## Inside
+- `${now:<format>}` — the current time, in UTC. Tokens: `YYYY MM DD HH mm ss SSS`; text in
+  `[brackets]` stays as it is. `${now}` alone gives `2026-12-19T17:57:45Z`.
+- `${uuid}` — a random id.
+- any other `${name}` — a required option of `minter new`: `x-location: "tasks/${project}/${id}.md"`
+  is filled by `minter new task --project home --id fix-tap`. Its value is one name: no `/` or `\`,
+  and not `.` or `..`.
 
-Four layers, each one only knowing the one below it:
+A location may lead out of the folder: `../shared/notes/${uuid}.md` or `/srv/notes/${uuid}.md`.
 
-- `src/domain/` — schema, templates, documents, validation. Pure functions: no disk, no clock, no printing.
-- `src/app/` — what the CLI does: load the config, create an entry, validate entries, validate the config.
-  Everything from the outside world arrives through the ports in `src/app/ports.ts`.
-- `src/cli/` — argument parsing and wording. `run(argv, deps)` returns `{ out, err, code }` and prints nothing.
-- `src/adapters/` — the real file system, clock and uuids; `mint.ts` wires them together and exits.
+`minter validate` checks the files whose paths fit a location. The other `.md` files in an entity's
+folder, such as `quotes/my-quote.md` for `quotes/${uuid}.md`, it lists as not checked.
 
-That shape is what makes the tests cheap: unit tests hand the use cases an in-memory file system and a fixed
-clock, so every path, timestamp and uuid is predictable, while the end-to-end tests run the real binary in a
-temporary directory and read back the files it wrote.
+## A fuller example
+
+Tasks in a folder per project, each with a status, a priority, labels and the day it was done:
+
+```yaml
+format: md
+schema:
+  task:
+    description: one piece of work
+    x-location: "tasks/${project}/${id}.md"
+    type: object
+    additionalProperties: false
+    required: [title, status]
+    properties:
+      title:
+        type: string
+        description: what has to be done
+      status:
+        type: string
+        description: where the work stands
+        enum: [todo, doing, done]
+        default: todo
+      priority:
+        type: integer
+        description: 1 is the most urgent
+        minimum: 1
+        maximum: 5
+        default: 3
+      tags:
+        type: array
+        description: labels to find it by
+        items: { type: string }
+      created:
+        type: string
+        description: the day it was written down
+        format: date
+        default: "${now:YYYY-MM-DD}"
+      finished:
+        type: string
+        description: the day it was done
+        format: date
+      content:
+        type: string
+        description: the details
+        x-content: true
+        default: |
+          ## Steps
+
+          ## Notes
+    allOf:
+      - if:
+          required: [status]
+          properties:
+            status: { enum: [done] }
+        then:
+          required: [finished]
+```
+
+```sh
+minter help task
+minter new task --project home --id fix-tap --title "Fix the kitchen tap" --priority 1 --tags plumbing --tags weekend
+minter new task --project home --id fence --title "Paint the fence" --status done --finished 2026-12-18
+echo "Ask about Saturday." | minter new task --project home --id plumber --title "Call the plumber" -
+minter validate
+```
+
+`tasks/home/fix-tap.md`:
+
+```markdown
+---
+title: Fix the kitchen tap
+status: todo
+priority: 1
+tags:
+  - plumbing
+  - weekend
+created: 2026-12-19
+finished:
+---
+
+## Steps
+
+## Notes
+```
+
+## Where minter finds minter.yaml
+
+1. `--config <path>`, given to any command.
+2. Otherwise, when `MINTER_DIR` is set, `$MINTER_DIR/minter.yaml`.
+3. Otherwise `./minter.yaml`, then `~/.minter/minter.yaml`.
+
+`minter.yml` works wherever `minter.yaml` does.
+
+## With agents
+
+Install the skill that teaches an agent to use minter:
+
+```
+minter skill install                         # into the .agents, .claude and .gemini folders already here
+minter skill install --agents claude,gemini  # into the ones you name: agents, claude, gemini
+minter skill install --global                # under your home folder
+minter skill install --dry-run               # say what it would do, write nothing
+```
+
+When none of those folders is there, name one with `--agents`. Run it again after upgrading minter.
+
+## License
+
+[MIT](LICENSE)

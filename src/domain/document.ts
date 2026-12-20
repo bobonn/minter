@@ -1,21 +1,48 @@
-import { parse as parseYaml } from 'yaml'
-import type { Field, Given, Value } from './types.ts'
+import { parse as parseYaml, stringify, YAMLParseError } from 'yaml'
+import type { Field, Given } from './types.ts'
+import { own } from './own.ts'
 
 /** How entries are written to and read back from a store. */
 export interface Storage {
   ext: string
   render (fields: Field[], given: Given): string
-  parse (text: string): { fields: Given, content: string }
+  /**
+   * Values as YAML reads them; null, a bare key, is read as empty. Throws, saying what to fix, when
+   * the file has no frontmatter, leaves it open, or holds one that does not read as keys with values.
+   */
+  parse (text: string): { fields: Record<string, unknown>, content: string }
 }
 
-const quoted = (value: string): string => (/^[#@*&!|>%[{"']|:\s|\s$/.test(value) ? JSON.stringify(value) : value)
+/**
+ * Frontmatter as YAML writes it: the library quotes whatever it would not read back unchanged, so
+ * a " #", a null, a 01 or a line break survive the round trip. An empty field is written as a bare
+ * key, and no line is folded.
+ */
+function frontmatter (fields: Field[], given: Given): string {
+  const data = Object.fromEntries(fields.filter((field) => !field.isContent).map((field) => {
+    const value = own(given, field.name)
+    return [field.name, value === undefined || value === '' ? null : value]
+  }))
+  return Object.keys(data).length ? stringify(data, { lineWidth: 0, nullStr: '' }) : '\n'
+}
 
-/** One frontmatter line: a scalar inline, a list indented below the key. */
-function line (name: string, value: Value | undefined): string {
-  if (Array.isArray(value)) {
-    return value.length ? `${name}:\n${value.map((item) => `  - ${quoted(item)}`).join('\n')}` : `${name}: []`
+/**
+ * The frontmatter as YAML reads it, which must be keys with values. A YAML error names its place
+ * in the frontmatter; one line down, past the opening ---, is its place in the file.
+ */
+function readFrontmatter (yaml: string): Record<string, unknown> {
+  let parsed: unknown
+  try {
+    parsed = parseYaml(yaml)
+  } catch (error) {
+    const what = (error as Error).message.split('\n')[0]!.replace(/ at line \d+, column \d+:?$/, '')
+    const place = error instanceof YAMLParseError ? error.linePos?.[0] : undefined
+    throw new Error(`front matter does not parse${place ? ` at line ${place.line + 1}, column ${place.col}` : ''}: ${what}`)
   }
-  return `${name}: ${value ? quoted(value) : ''}`.trimEnd()
+  if (parsed == null) return {}
+  if (Array.isArray(parsed)) throw new Error('front matter is a list, not keys with values')
+  if (typeof parsed !== 'object') throw new Error(`front matter is ${typeof parsed === 'string' ? 'text' : `a ${typeof parsed}`}, not keys with values`)
+  return parsed as Record<string, unknown>
 }
 
 export const markdown: Storage = {
@@ -23,20 +50,29 @@ export const markdown: Storage = {
 
   /** Frontmatter from every field but the body, then the body exactly as given. */
   render (fields, given) {
-    const frontmatter = fields.filter((field) => !field.isContent).map((field) => line(field.name, given[field.name]))
     const body = fields.find((field) => field.isContent)
-    const text = String(given[body?.name ?? ''] ?? '').trim()
-    return `---\n${frontmatter.join('\n')}\n---\n${text ? `\n${text}\n` : ''}`
+    const text = String((body && own(given, body.name)) ?? '').trim()
+    return `---\n${frontmatter(fields, given)}---\n${text ? `\n${text}\n` : ''}`
   },
 
-  /** Read back what render wrote: frontmatter into fields, the rest as the body. */
+  /**
+   * Read back what render wrote: frontmatter into fields, the rest as the body. A file saved on
+   * Windows, with \r\n, or behind a byte order mark reads the same as one saved with \n. A ---
+   * right after the opening one closes a frontmatter with nothing in it. render always writes one,
+   * so a file without it, or with it left open, is refused rather than read as having no fields.
+   */
   parse (text) {
-    const match = /^---\n([\s\S]*?)\n---\n?([\s\S]*)$/.exec(text)
-    if (!match) return { fields: {}, content: text.trim() }
-    const parsed = (parseYaml(match[1] ?? '') ?? {}) as Record<string, unknown>
+    const match = /^\uFEFF?---\r?\n(?:---|([\s\S]*?)\r?\n---)(?:\r?\n)?([\s\S]*)$/.exec(text)
+    if (!match) {
+      throw new Error(/^\uFEFF?---(\r?\n|$)/.test(text)
+        ? 'front matter is not closed — add a line --- after the last field'
+        : 'no front matter — the file must start with a line ---, then the fields, then a line ---')
+    }
+    const parsed = readFrontmatter(match[1] ?? '')
+    const empty = (value: unknown): unknown => (value === null ? '' : value)
     const fields = Object.fromEntries(Object.entries(parsed).map(([key, value]) => [
       key,
-      Array.isArray(value) ? value.map(String) : value == null ? '' : String(value)
+      Array.isArray(value) ? value.map(empty) : empty(value)
     ]))
     return { fields, content: (match[2] ?? '').trim() }
   }
@@ -47,7 +83,7 @@ const STORAGES: Record<string, Storage> = { md: markdown }
 export const formats = (): string[] => Object.keys(STORAGES)
 
 export function storage (format: string): Storage {
-  const found = STORAGES[format]
+  const found = own(STORAGES, format)
   if (!found) throw new Error(`unknown format "${format}" — have ${formats().join(', ')}`)
   return found
 }

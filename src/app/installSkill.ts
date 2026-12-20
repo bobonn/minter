@@ -1,4 +1,5 @@
-import { join } from 'node:path'
+import { join, relative, sep } from 'node:path'
+import { own } from '../domain/own.ts'
 import type { Deps } from './ports.ts'
 
 /** Where each agent keeps its skills, relative to a home or a project directory. */
@@ -24,7 +25,7 @@ export interface InstallRequest {
   dryRun?: boolean
 }
 
-const unknown = (agents: string[]): string[] => agents.filter((agent) => !AGENTS[agent])
+const unknown = (agents: string[]): string[] => agents.filter((agent) => !own(AGENTS, agent))
 
 /** Agents that already keep skills here, so an unasked-for install goes where it is wanted. */
 export function present (deps: Deps, base: string): string[] {
@@ -49,9 +50,26 @@ export function installSkill (deps: Deps, source: string, request: InstallReques
 
   const text = deps.fs.read(source)
   const name = skillName(text)
+  const paths = agents.map((agent) => join(base, AGENTS[agent] as string, name, 'SKILL.md'))
 
-  return agents.map((agent) => {
-    const path = join(base, AGENTS[agent] as string, name, 'SKILL.md')
+  for (const path of paths) {
+    const blocked = fileInTheWay(deps, base, join(path, '..'))
+    if (blocked) {
+      throw new Error(`${blocked} is a file, not a folder — minter puts the skill in a folder there: move the file away, or name other agents with --agents`)
+    }
+  }
+
+  // A link would have the skill written over whatever it points to. Every path is checked before
+  // any is written, so a refusal leaves no agent half done.
+  for (const path of paths) {
+    const target = deps.fs.link(path)
+    if (target !== undefined) {
+      throw new Error(`${path} is a link to ${target} — minter writes its own file there, not through a link: remove the link and run again`)
+    }
+  }
+
+  return agents.map((agent, i) => {
+    const path = paths[i] as string
     const outcome: Outcome = !deps.fs.exists(path)
       ? 'installed'
       : deps.fs.read(path) === text ? 'unchanged' : 'updated'
@@ -62,6 +80,17 @@ export function installSkill (deps: Deps, source: string, request: InstallReques
     }
     return { agent, path, outcome }
   })
+}
+
+/** The first path from `base` down to `dir` that is there but is not a folder. */
+function fileInTheWay (deps: Deps, base: string, dir: string): string | undefined {
+  let at = base
+  for (const step of relative(base, dir).split(sep)) {
+    at = join(at, step)
+    if (!deps.fs.exists(at)) return undefined
+    if (!deps.fs.folder(at)) return at
+  }
+  return undefined
 }
 
 /** The skill names itself in its frontmatter; the directory has to match. */
