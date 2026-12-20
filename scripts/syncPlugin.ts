@@ -1,8 +1,6 @@
 /**
- * Keeps the Claude Code plugin in plugin/ in step with the package: its version is the version of
- * minter its hooks install, and its skill is skill/SKILL.md. npm runs this as the `version`
- * script, so the Release workflow's version commit carries both; test/e2e/plugin.test.ts fails
- * when they drift apart between releases.
+ * Copies the package version and skill/SKILL.md into the plugin. npm runs it as the `version`
+ * script, so the release commit carries both.
  *
  *   node scripts/syncPlugin.ts
  */

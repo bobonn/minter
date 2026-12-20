@@ -123,7 +123,7 @@ describe('the Claude Code plugin', () => {
       const fakes = fakeNpm(dir, false)
       const run = await hook('session-start.mjs', {}, { ...env, CLAUDE_PLUGIN_DATA: join(dir, 'start-fails'), PATH: `${fakes}:/usr/bin:/bin` })
       assert.equal(run.code, 0)
-      assert.match(run.stdout, /could not be installed/)
+      assert.match(run.stdout, /Installing minter [^ ]+ failed/)
       assert.match(run.stdout, /no such package/)
     })
 
@@ -159,7 +159,7 @@ describe('the Claude Code plugin', () => {
       const fakes = fakeNpm(join(dir, 'broken'), false)
       const input = { tool_name: 'Edit', tool_input: { file_path: join(folder, 'cards', 'tea.md') } }
       const first = await hook('validate-after-edit.mjs', input, { CLAUDE_PLUGIN_DATA: join(dir, 'broken-data'), PATH: `${fakes}:/usr/bin:/bin` })
-      assert.match(JSON.parse(first.stdout).hookSpecificOutput.additionalContext, /could not be installed/)
+      assert.match(JSON.parse(first.stdout).hookSpecificOutput.additionalContext, /Installing minter [^ ]+ failed/)
       await hook('validate-after-edit.mjs', input, { CLAUDE_PLUGIN_DATA: join(dir, 'broken-data'), PATH: `${fakes}:/usr/bin:/bin` })
       assert.equal(calls(fakes), 1)
     })

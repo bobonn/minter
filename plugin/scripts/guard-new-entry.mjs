@@ -1,5 +1,4 @@
-// PreToolUse on Write: refuses to create a file where minter puts an entry, and says which
-// `minter new` creates it instead. Overwriting a file that exists is left to the edit check.
+// PreToolUse on Write: refuses a new entry file and names the `minter new` that creates it.
 import { existsSync } from 'node:fs'
 import { dirname, relative, sep } from 'node:path'
 import { bin, ensureMinter, entities, findRoot, locationPattern, readInput } from './lib.mjs'
@@ -19,6 +18,6 @@ console.log(JSON.stringify({
   hookSpecificOutput: {
     hookEventName: 'PreToolUse',
     permissionDecision: 'deny',
-    permissionDecisionReason: `${rel} is where minter puts a ${entity.name} entry (${entity.location}). Create it with \`minter new ${entity.name} ... --json\`, run in ${root}: \`minter help ${entity.name} --json\` lists the fields and options it takes. Edit the file afterwards if needed. If \`minter\` is not on PATH, it is ${bin()}.`
+    permissionDecisionReason: `${rel} is where minter puts a ${entity.name} entry (${entity.location}). Create it with \`minter new ${entity.name} ... --json\`, run in ${root}: \`minter help ${entity.name} --json\` lists the fields and options it takes. Edit the file afterwards if needed. The minter binary: ${bin()}.`
   }
 }))

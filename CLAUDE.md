@@ -71,7 +71,7 @@ folder.
   installs the plugin.
 - **Write the hook scripts in plain JavaScript, with no dependencies.** They run before minter is
   installed.
-- **Test a hook in `test/e2e/plugin.test.ts`**, with a fake npm: the tests never reach the network.
+- **Test a hook in `test/e2e/plugin.test.ts`**, with a fake npm.
 
 ## Merging
 

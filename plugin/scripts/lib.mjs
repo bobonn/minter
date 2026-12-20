@@ -1,5 +1,4 @@
-// Shared by the plugin's hooks. Plain JavaScript with no dependencies: it runs from the plugin's
-// cache under whatever Node the user has, before minter itself is installed.
+// Helpers shared by the plugin's hooks.
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -18,20 +17,17 @@ export const dataDir = () => process.env.CLAUDE_PLUGIN_DATA || join(homedir(), '
 export const binDir = () => join(dataDir(), 'node_modules', '.bin')
 export const bin = () => join(binDir(), process.platform === 'win32' ? 'minter.cmd' : 'minter')
 
-/** The version of the minter this plugin installed, or null when there is none that runs. */
+/** The version of the installed minter, or null. */
 export function installedVersion () {
   if (!existsSync(bin())) return null
   const run = spawnSync(bin(), ['--version'], { encoding: 'utf8', shell: process.platform === 'win32' })
   return run.status === 0 ? run.stdout.trim() : null
 }
 
-/** How long a failed install keeps hooks from calling npm again, so a broken network does not
- *  slow down every edit. */
+/** How long hooks wait before they retry a failed install. */
 const RETRY_AFTER_MS = 10 * 60_000
 
-/** Installs minter at the plugin's version unless it is there already. Returns null once it
- *  runs, or the last lines npm printed when it does not. Only called for a minter folder, so a
- *  session that has none never reaches npm. */
+/** Installs minter at the plugin's version. Returns null when minter runs, else what npm printed. */
 export function ensureMinter () {
   const wanted = version()
   if (installedVersion() === wanted) return null

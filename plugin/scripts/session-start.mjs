@@ -1,7 +1,4 @@
-// SessionStart: when the session works in a minter folder, installs minter at the plugin's
-// version, puts it on the PATH of the session's shell, and tells Claude about each folder. A
-// session with no minter folder gets nothing: no npm, no context. Never fails the session: what
-// goes wrong is said, so Claude knows the checks are off.
+// SessionStart: in a minter folder, installs minter, puts it on PATH and tells Claude about the folder.
 import { appendFileSync } from 'node:fs'
 import { binDir, ensureMinter, entities, knownRoots, problems, version } from './lib.mjs'
 
@@ -11,7 +8,7 @@ if (roots.length === 0) process.exit(0)
 const wanted = version()
 const failure = ensureMinter()
 if (failure !== null) {
-  console.log(`minter ${wanted} could not be installed, so no hook checks the minter folder ${roots.join(', ')} in this session. npm said:\n${failure}`)
+  console.log(`Installing minter ${wanted} failed, so the minter hooks are off in this session for ${roots.join(', ')}. npm said:\n${failure}`)
   process.exit(0)
 }
 
@@ -24,8 +21,8 @@ for (const root of roots) {
   const found = problems(root, { schema: true })
   console.log([
     `${root} is a minter folder (minter ${wanted}, on PATH as \`minter\`). Entities: ${names.join(', ') || 'none'}.`,
-    'Create an entry with `minter new <entity> ... --json`, run in that folder; `minter help <entity> --json` lists its fields. Do not write a new entry file directly: a hook refuses it.',
-    'After every edit of a markdown file there, a hook runs `minter validate` and reports what broke.',
+    'Create entries with `minter new <entity> ... --json` in that folder; `minter help <entity> --json` lists the fields.',
+    'A hook validates every markdown edit there.',
     found.length === 0 ? 'Right now every entry is valid.' : `Right now minter validate reports:\n${found.map((line) => `- ${line}`).join('\n')}`
   ].join('\n'))
 }

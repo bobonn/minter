@@ -1,6 +1,4 @@
-// PostToolUse on Write, Edit, MultiEdit and Bash: when the call touched a minter folder, runs
-// `minter validate` there and hands Claude every problem, so a broken or stray entry is fixed now,
-// however it was written.
+// PostToolUse: after a change in a minter folder, runs `minter validate` and hands Claude the problems.
 import { dirname, resolve } from 'node:path'
 import { bin, ensureMinter, findRoot, inside, isConfig, knownRoots, problems, readInput, version } from './lib.mjs'
 
@@ -25,13 +23,13 @@ function touched () {
 const folders = touched()
 if (folders.length === 0) process.exit(0)
 
-// A minter folder can appear after the session started, so minter is installed on first need.
+// Installs minter on first need: a minter folder can appear mid-session.
 const failure = ensureMinter()
 if (failure !== null) {
   console.log(JSON.stringify({
     hookSpecificOutput: {
       hookEventName: 'PostToolUse',
-      additionalContext: `minter ${version()} could not be installed, so this edit of ${folders.map(({ root }) => root).join(', ')} was not validated. npm said:\n${failure}`
+      additionalContext: `Installing minter ${version()} failed, so this edit of ${folders.map(({ root }) => root).join(', ')} went unchecked. npm said:\n${failure}`
     }
   }))
   process.exit(0)
@@ -45,5 +43,5 @@ if (reports.length === 0) process.exit(0)
 
 console.log(JSON.stringify({
   decision: 'block',
-  reason: `${reports.join('\n\n')}\n\nFix these before going on: \`minter help <entity> --json\` gives the fields, and \`minter validate --json\` checks again. If \`minter\` is not on PATH, it is ${bin()}.`
+  reason: `${reports.join('\n\n')}\n\nFix these before going on: \`minter help <entity> --json\` gives the fields, and \`minter validate --json\` checks again. The minter binary: ${bin()}.`
 }))
