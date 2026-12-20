@@ -52,6 +52,8 @@ export function packageVersion (): string {
 
 async function readStdin (): Promise<string> {
   if (process.stdin.isTTY) return ''
+  // Decoded as a whole: a character split between two chunks is put back together.
+  process.stdin.setEncoding('utf8')
   let text = ''
   for await (const chunk of process.stdin) text += chunk as string
   return text

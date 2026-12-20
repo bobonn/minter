@@ -114,6 +114,15 @@ describe('minter, end to end', () => {
     assert.match(readFileSync(stdout.trim(), 'utf8'), /the body from stdin/)
   })
 
+  it('keeps whole a character that stdin splits between two chunks', async () => {
+    const body = '€'.repeat(100000)
+    const { stdout, code } = await minter(['new', 'person', '--name', 'euro', '--title', 'Dev', '-'], body)
+    assert.equal(code, 0)
+    const text = readFileSync(stdout.trim(), 'utf8')
+    assert.ok(!text.includes('\uFFFD'), 'no character was broken')
+    assert.ok(text.includes(body))
+  })
+
   it('finishes with stdin left open when the body is not -', async () => {
     const child = exec(BIN, ['--config', join(project, 'minter.yaml'), 'new', 'person', '--name', 'open', '--title', 'Dev'],
       { env: ENV, timeout: 5000 })
