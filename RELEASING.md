@@ -1,8 +1,5 @@
 # Releasing
 
-`@bobonn/minter` is released by the **Release** workflow, from `master`. Never bump the version,
-tag or run `npm publish` by hand.
-
 ## Which version
 
 Versions follow [semver](https://semver.org): `MAJOR.MINOR.PATCH`.
@@ -22,7 +19,7 @@ A version no bump reaches, such as `1.0.0` or `1.0.0-rc.0`, goes in `version` in
 ## How to release
 
 1. Merge everything for the release into `master`.
-2. Start the workflow on `master`, with a `bump` or a `version`:
+2. Start the **Release** workflow on `master`, with a `bump` or a `version`:
    - GitHub: **Actions** → **Release** → **Run workflow**, branch `master`;
    - `gh workflow run release.yml --ref master -f bump=patch`, or `-f version=1.0.0`;
    - `gh api -X POST repos/bobonn/minter/actions/workflows/release.yml/dispatches -f ref=master -f 'inputs[bump]=patch'`,
