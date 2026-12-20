@@ -1,6 +1,7 @@
 /** Everything the outside world provides. Tests hand in their own. */
 export interface FileSystem {
   exists (path: string): boolean
+  /** The text of a regular file; anything else, such as a device or a pipe behind a link, is refused. */
   read (path: string): string
   write (path: string, text: string): void
   mkdir (path: string): void

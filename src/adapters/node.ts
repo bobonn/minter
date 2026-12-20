@@ -7,7 +7,11 @@ import type { Clock, Deps, FileSystem, Ids } from '../app/ports.ts'
 
 export const nodeFileSystem: FileSystem = {
   exists: (path) => existsSync(path),
-  read: (path) => readFileSync(path, 'utf8'),
+  read (path) {
+    // A device or a pipe, even behind a link, may never end or never begin: only a regular file is read.
+    if (!statSync(path).isFile()) throw new Error(`${path} is not a regular file — minter reads only regular files`)
+    return readFileSync(path, 'utf8')
+  },
   write: (path, text) => { writeFileSync(path, text) },
   mkdir: (path) => { mkdirSync(path, { recursive: true }) },
   list: (dir) => readdirSync(dir, { withFileTypes: true })

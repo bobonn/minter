@@ -295,6 +295,38 @@ describe('minter, end to end', () => {
     }
   })
 
+  it('reads no entry and no config that is not a regular file, such as a link to /dev/zero', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'minter-device-'))
+    // Before the check, reading /dev/zero ate gigabytes and never ended: the timeout fails the test instead.
+    const run = (args: string[]): Promise<Run> => exec(BIN, args, { env: ENV, cwd: root, timeout: 5000 })
+      .then(({ stdout, stderr }) => ({ stdout, stderr, code: 0 }))
+      .catch((error: { stdout?: string, stderr?: string, code?: number }) =>
+        ({ stdout: error.stdout ?? '', stderr: error.stderr ?? '', code: error.code ?? 1 }))
+    try {
+      mkdirSync(join(root, 'people'))
+      writeFileSync(join(root, 'minter.yaml'), CONFIG)
+      writeFileSync(join(root, 'people/fine.md'), '---\ntitle: Dev\n---\n\nthe card\n')
+      symlinkSync('/dev/zero', join(root, 'people/zero.md'))
+      const entries = await run(['validate', 'person', '--json'])
+      assert.equal(entries.code, 1)
+      assert.deepEqual(JSON.parse(entries.stdout).problems, [{
+        entity: 'person',
+        path: join(root, 'people/zero.md'),
+        problem: `cannot read: ${join(root, 'people/zero.md')} is not a regular file — minter reads only regular files`
+      }])
+
+      rmSync(join(root, 'minter.yaml'))
+      symlinkSync('/dev/zero', join(root, 'minter.yaml'))
+      const config = await run(['schema', 'validate', '--json'])
+      assert.equal(config.code, 1)
+      assert.deepEqual(JSON.parse(config.stdout), {
+        error: `${join(root, 'minter.yaml')} is not a regular file — minter reads only regular files`
+      })
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+
   it('says where it looked when there is no config', async () => {
     const empty = mkdtempSync(join(tmpdir(), 'minter-empty-'))
     const { stderr, code } = await exec(BIN, ['validate'], { env: { ...ENV, HOME: empty }, cwd: empty })
