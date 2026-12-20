@@ -102,10 +102,10 @@ minter --version
 `minter.yaml` holds `format: md` and, under `schema`, one entity per kind of entry. An entity is a
 JSON Schema written in YAML, with these keys:
 
-- `description` — what the entity is; `minter help` shows it. Every field needs one too.
+- `description` — what the entity is; `minter help` shows it.
 - `x-location` — where a new entry goes, relative to `minter.yaml`.
-- `type: object` and `properties` — the fields. Each field is an option of `minter new` and a
-  line of the front matter.
+- `type: object` and `properties` — the fields, each with its own `description`. Each field is
+  an option of `minter new` and a line of the front matter.
 - `required` — the fields that must be filled in.
 - `additionalProperties: false` — refuse a field that `properties` does not list.
 - `x-content: true` — on the one field that holds the text below the front matter.
