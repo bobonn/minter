@@ -197,6 +197,13 @@ describe('the Claude Code plugin', () => {
       rmSync(join(folder, 'cards', 'cola.md'))
     })
 
+    it('catch an entry a shell command wrote in a minter folder the session does not work in', async () => {
+      writeFileSync(join(folder, 'cards', 'bread.md'), '# Bread\n')
+      const run = await hook('validate-after-edit.mjs', { tool_name: 'Bash', cwd: dir, tool_input: { command: `echo '# Bread' > "${folder}/cards/bread.md"` } }, { ...env, MINTER_DIR: undefined })
+      rmSync(join(folder, 'cards', 'bread.md'))
+      assert.match(JSON.parse(run.stdout).reason, /cards\/bread\.md: no front matter/)
+    })
+
     it('leave edits outside minter folders alone', async () => {
       const run = await hook('validate-after-edit.mjs', { tool_name: 'Write', tool_input: { file_path: join(dir, 'elsewhere.md') } }, env)
       assert.equal(run.stdout, '')
