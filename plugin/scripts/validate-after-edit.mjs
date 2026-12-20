@@ -8,13 +8,19 @@ const input = await readInput()
 /** The markdown files and minter configs a shell command names. */
 const PATHS = /([~.]?[\w./-]*\/[^\s'"`;|&<>()]*\.(?:md|ya?ml))/g
 
+/** The folders a shell command changes into. */
+const CD = /(?:^|[;&|(\n]\s*)cd\s+['"]?([^\s'"`;|&<>()]+)/g
+
 /** The minter folders this call may have changed, and whether it changed a minter.yaml. */
 function touched () {
   const tool = input.tool_name
   if (tool === 'Bash') {
     const command = String(input.tool_input?.command ?? '')
     const cwd = input.cwd ?? process.cwd()
-    const named = [...command.matchAll(PATHS)].map((match) => findRoot(dirname(resolve(cwd, match[1].replace(/^~(?=\/)/, homedir())))))
+    const home = (path) => path.replace(/^~(?=\/|$)/, homedir())
+    // A relative path may follow a `cd` in the same command.
+    const bases = [cwd, ...[...command.matchAll(CD)].map((match) => resolve(cwd, home(match[1])))]
+    const named = [...command.matchAll(PATHS)].flatMap((match) => bases.map((base) => findRoot(dirname(resolve(base, home(match[1]))))))
     const known = knownRoots(cwd).filter((root) => command.includes(root) || (inside(root, resolve(cwd, 'x')) && /\.md\b|minter\.ya?ml|minter\s/.test(command)))
     return [...new Set([...named, ...known])].filter((root) => root !== null).map((root) => ({ root, schema: /minter\.ya?ml/.test(command) }))
   }

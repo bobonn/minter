@@ -204,6 +204,13 @@ describe('the Claude Code plugin', () => {
       assert.match(JSON.parse(run.stdout).reason, /cards\/bread\.md: no front matter/)
     })
 
+    it('catch an entry a shell command wrote by a relative path after cd', async () => {
+      writeFileSync(join(folder, 'cards', 'soup.md'), '# Soup\n')
+      const run = await hook('validate-after-edit.mjs', { tool_name: 'Bash', cwd: dir, tool_input: { command: `cd ${folder} && echo '# Soup' > cards/soup.md` } }, { ...env, MINTER_DIR: undefined })
+      rmSync(join(folder, 'cards', 'soup.md'))
+      assert.match(JSON.parse(run.stdout).reason, /cards\/soup\.md: no front matter/)
+    })
+
     it('leave edits outside minter folders alone', async () => {
       const run = await hook('validate-after-edit.mjs', { tool_name: 'Write', tool_input: { file_path: join(dir, 'elsewhere.md') } }, env)
       assert.equal(run.stdout, '')
