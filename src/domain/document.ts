@@ -6,6 +6,8 @@ import { own } from './own.ts'
 export interface Storage {
   /** Why an entry may not be kept where this x-location says, or undefined when it may. */
   refuses (location: string): string | undefined
+  /** Whether a file found among the entries is one of this format's. */
+  holds (path: string): boolean
   render (fields: Field[], given: Given): string
   /**
    * Values as YAML reads them; null, a bare key, is read as empty. Throws, saying what to fix, when
@@ -52,6 +54,10 @@ const EXTENSION = '.md'
 export const markdown: Storage = {
   refuses (location) {
     return location.endsWith(EXTENSION) ? undefined : `does not end in ${EXTENSION} — format md keeps each entry in a ${EXTENSION} file`
+  },
+
+  holds (path) {
+    return path.endsWith(EXTENSION)
   },
 
   /** Frontmatter from every field but the body, then the body exactly as given. */

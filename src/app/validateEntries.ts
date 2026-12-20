@@ -57,9 +57,8 @@ export function entryPaths (deps: Deps, config: Config, name: string): string[] 
  * named. Hidden files and folders are left alone, and so is a folder that holds minter.yaml: the
  * rest of the project lives there.
  */
-function strays (deps: Deps, config: Config, names: string[]): string[] {
+function strays (deps: Deps, config: Config, store: Storage, names: string[]): string[] {
   const named = entities(config).map((name) => pattern(resolve(config.root, locationOf(entity(config, name), name))))
-  const extension = `.${config.format}`
   const found = new Set<string>()
   for (const name of names) {
     const start = resolve(config.root, locationRoot(locationOf(entity(config, name), name)))
@@ -67,7 +66,7 @@ function strays (deps: Deps, config: Config, names: string[]): string[] {
     const holdsConfig = !near.startsWith('..') && !isAbsolute(near)
     if (holdsConfig || !deps.fs.exists(start)) continue
     for (const path of filesUnder(deps, start, (item) => !item.startsWith('.'))) {
-      if (path.endsWith(extension) && !named.some((matches) => matches.test(path))) found.add(path)
+      if (store.holds(path) && !named.some((matches) => matches.test(path))) found.add(path)
     }
   }
   return [...found].sort()
@@ -126,5 +125,5 @@ export function validateEntries (deps: Deps, config: Config, only?: string): Rep
       found.push(...lines.map((problem) => ({ entity: name, path, problem })))
     }
   }
-  return { checked, problems: found, strays: strays(deps, config, names) }
+  return { checked, problems: found, strays: strays(deps, config, store, names) }
 }

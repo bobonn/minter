@@ -210,6 +210,13 @@ describe('markdown locations', () => {
     }
   })
 
+  it('takes for entries of its own only files that end in .md', () => {
+    assert.equal(markdown.holds('/project/notes/a.md'), true)
+    for (const path of ['/project/notes/a.txt', '/project/notes/a.MD', '/project/notes/md', '/project/notes/a.md.bak']) {
+      assert.equal(markdown.holds(path), false, path)
+    }
+  })
+
   it('refuses any other location, and says it must end in .md', () => {
     for (const location of ['../../.zshenv', 'notes/${id}', 'notes/${id}.markdown', 'notes/${id}.md.sh', 'notes/${id}.MD']) {
       assert.equal(markdown.refuses(location), 'does not end in .md — format md keeps each entry in a .md file', location)
