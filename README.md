@@ -312,7 +312,7 @@ folder valid while Claude works in it. Add this repository as a marketplace and 
 /plugin install minter@minter
 ```
 
-On claude.ai: **Customize → Plugins → Add → Add marketplace**, `bobonn/minter`, then turn `minter` on.
+Or on claude.ai: **Customize → Plugins → Add → Add marketplace**, `bobonn/minter`, then turn `minter` on.
 
 The plugin's version is the version of minter it installs. It:
 
